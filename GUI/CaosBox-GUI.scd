@@ -60,18 +60,36 @@ StaticText(~cbox_w,Rect(882,805,108,15)).string_("Recording").font_(Font("Dejavu
 ~cbox_recbot=Button(~cbox_w,Rect(882,820,108,25));
 ~cbox_recbot.states=[["Record",Color.green,Color(alpha:0.25)],
 	["Stop Recording",Color.white,Color.red]];
-~cbox_recbot.action={|val|if(val.value==0,{s.stopRecording;
-	"->Stoped Recording<-".inform;
-	~cbox_filename=["c","a","o","s","b","o","x","_",~cbox_filea.join,~cbox_l.choose,~cbox_n.choose];
-},
-{s.record(~cbox_url +/+ "Recorded" +/+  ~cbox_ftype[0] ++ ~cbox_filename.value.join ++ "-" ++ ~cbox_fecha.dayStamp ++ "-" ++ ~cbox_numclock.value ++ "bpm.aiff");
-	"->Recording<-".inform})
+~cbox_recbot.action={|val|
+	if(val.value==0, {
+		s.stopRecording;
+		~cbox_currentRecording = nil;
+		"->Stoped Recording<-".inform;
+	}, {
+		var path = ~cbox_url +/+ "Recorded" +/+ CaosBox.fileName(
+			"loop", ~cbox_numclock.value, "aiff",
+			~cbox_url +/+ "Recorded"
+		);
+		~cbox_currentRecording = path;
+		s.record(path);
+		"->Recording<-".inform;
+	});
 };
 //Historial
 StaticText(~cbox_w,Rect(1000,805,104,15)).string_("History:").font_(Font("Dejavu Sans",11,true)).align_(\center).background_(Color(0.75,0.75,0.75));
 ~cbox_hbutt=Button(~cbox_w,Rect(1000,820,104,25));
 ~cbox_hbutt.states=[[" Save File ",Color.green,Color(alpha:0.25)]];
-~cbox_hbutt.action={|val| var h=History; if(val.value==0,{"->History saved @ caosbox/Histories folder<-".inform;
-	h.saveStory(~cbox_url +/+ "Histories" +/+ ~cbox_ftype[1] ++ ~cbox_filename.value.join ++ ~cbox_fecha.dayStamp ++ ".scd");
-	h.stop; h.clear})};
+~cbox_hbutt.action={|val|
+	var h = History;
+	var name = CaosBox.fileName(
+		"history", ~cbox_numclock.value, "scd",
+		~cbox_url +/+ "Histories"
+	);
+	if(val.value==0, {
+		"->History saved @ caosbox/Histories folder<-".inform;
+		h.saveStory(~cbox_url +/+ "Histories" +/+ name);
+		h.stop;
+		h.clear;
+	});
+};
 );

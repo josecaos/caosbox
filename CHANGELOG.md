@@ -10,6 +10,22 @@
 
 # Changelog 
 
+- ### v2.8.2
+    - Refactor unique name generator
+    - 1 letter + 1 number base from 2 to 8 random characters
+    - Check for overwrites by name
+    - API
+        - .fileName
+        - .setNamePrefix("demo");
+            - Adds custom prefix before name
+        - .CaosBox.setNameSuffix("glitch");
+            - Adds custom suffix before name
+        - .CaosBox.fileName("loop", 126);
+        - .fileToken
+    - Deprecate environment alias ".enviroment"
+    - Tests
+        - 694 assertions
+
 - ### v2.8.1-r1
     - Startup
         - Remove MIDI client at boot

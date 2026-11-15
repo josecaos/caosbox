@@ -5,20 +5,18 @@ CaosBox {
 
 	classvar <server,url;
 	classvar <engine;
-	classvar <version = "2.8.1";
+	classvar <version = "2.8.2";
 	classvar guiRegistry;
 	classvar randPatterns;
 	classvar lastPatterns;
 	classvar fills;
 	classvar <fxNames;
 	classvar <fxRoutes;
-	// Rangos del delay: `delfeed` es decay time (segundos), no un
-	// coeficiente de feedback. 8 s alcanza para figuras largas a tempos
-	// normales; en tempos muy lentos se recorta.
+	classvar fileNamePrefix;
+	classvar fileNameSuffix;
 	classvar <delayTimeMin = 0.005;
 	classvar <delayTimeMax = 8.0;
 	classvar <delayDecayMax = 4.0;
-	// Figuras en beats de negra. La ultima opcion es Free.
 	classvar <delayDivisionLabels;
 	classvar <delayDivisionBeats;
 	classvar <>delayDivisionIndex = 2; // 1/4
@@ -42,14 +40,13 @@ CaosBox {
 
 	}
 
-	// Register View
 	*gui {
 
 		^guiRegistry ?? { guiRegistry = CaosBoxGUI.new };
 
 	}
 
-	// datos del modelo (alias mientras se deprecan las globales)
+	// datos del modelo, alias mientras se deprecan las variables globales
 	*tracks { ^~cbox_tracks }
 
 	*voices { ^~cbox_instruments }
@@ -95,20 +92,11 @@ CaosBox {
 
 	}
 
-	// Deprecated alias: old misspelling kept for docs and saved histories
-	*enviroment {|gui = true|
-
-		"CaosBox.enviroment is deprecated, use CaosBox.environment".warn;
-		^this.environment(gui);
-
-	}
-
 	init {|window = true|
 
 		server = Server.local;
 		engine = CaosEngine.new(server);// server, buses con nombre y grupos
 		fxRoutes = Dictionary.new;
-		// arranque musical: delay sincronizado en 1/4
 		delayDivisionIndex = 2;
 		delayLastSeconds = 0;
 
@@ -130,7 +118,7 @@ CaosBox {
 
 	}
 
-	// nombre de bus -> indice; sin engine, el valor pasa tal cual (compat)
+	// nombre de bus -> indice
 	*resolveOut {|out|
 
 		if(engine.isNil, { ^out });
@@ -139,7 +127,7 @@ CaosBox {
 
 	}
 
-	// --- delay: tiempo libre o sincronizado al tempo ------------------
+	// Delay: tiempo libre o sincronizado al tempo
 
 	*delayIsFree {
 
@@ -284,7 +272,6 @@ CaosBox {
 
 	}
 
-	// ruta de una pista melodica: nombre de bus o indice; nil = consultar
 	*route {|track, bus|
 
 		var tr, instrument, name, index;
@@ -321,10 +308,6 @@ CaosBox {
 		^name;
 
 	}
-
-	// --- ruteo de FX ---------------------------------------------------
-	// Los FX van a \master por defecto. Se puede rutear cualquier FX a otro
-	// FX o a master, sin self-routing y sin ciclos; master es terminal.
 
 	*fxRoute {|fx, destination|
 
@@ -384,7 +367,6 @@ CaosBox {
 
 	}
 
-	// destinos disponibles para un selector de FX: master + todos los FX
 	*fxDestinations { ^#[\master] ++ fxNames }
 
 	*prFxSynth {|fx|
@@ -402,7 +384,6 @@ CaosBox {
 
 	}
 
-	// ¿agregar fx -> destination cerraria un ciclo?
 	*prFxRouteWouldCycle {|fx, destination, routes|
 
 		var current = destination;
@@ -423,8 +404,6 @@ CaosBox {
 
 	}
 
-	// orden topologico de los FX: cada fuente antes de su destino.
-	// Devuelve nil si el grafo tiene un ciclo.
 	*prFxOrder {|routes|
 
 		var indegree = Dictionary.new;
@@ -458,8 +437,6 @@ CaosBox {
 
 	}
 
-	// mueve los Synths del grupo \fx para que el orden real siga al grafo.
-	// Asi In.ar ve el bus tocado y las rutas hacia atras no se silencian.
 	*prReorderFx {
 
 		var order, group, previous, synth;
@@ -542,8 +519,6 @@ CaosBox {
 
 	}
 
-	// Probabilidad de playback por pista: no cambia el patron, solo decide si
-	// cada step activo dispara en esta pasada.
 	*trackProbability {|track, value|
 
 		var tr = this.tracks !? {|tracks| tracks[track]};
@@ -565,8 +540,6 @@ CaosBox {
 
 	}
 
-	// Repeater por step: `repetitions` son golpes extra y `metric` es la
-	// fraccion del step donde caen (1, 1/2, 1/3, 1/4 o 1/8).
 	*repeater {|track, steps, repetitions = 1, metric = 1|
 
 		var tr = this.tracks !? {|tracks| tracks[track]};
@@ -625,8 +598,6 @@ CaosBox {
 
 	}
 
-	// Una vuelta de `size` steps. No usa Tdef externo: la senal viene del
-	// secuenciador, asi respeta pause/stop/randomTime.
 	*prRandPatternLoop {|seq|
 
 		fills.keys.asArray.do {|track| this.prFillTick(track) };
@@ -767,8 +738,6 @@ CaosBox {
 
 	}
 
-	// La API puede llamarse desde un Routine/TempoClock; Qt sólo permite
-	// tocar widgets en AppClock.
 	*prSetView {|view, value, action = false|
 
 		view !? {
@@ -809,7 +778,6 @@ CaosBox {
 
 	}
 
-	// pausa: conserva el paso; play reanuda desde ahi
 	*pause {
 
 		~cbox_seq !? { |seq| seq.pause };
@@ -821,7 +789,6 @@ CaosBox {
 
 	}
 
-	// stop: vuelve al paso 0 para el proximo play
 	*stop {
 
 		~cbox_seq !? { |seq| seq.stop };
@@ -864,7 +831,6 @@ CaosBox {
 
 	}
 
-	// la etiqueta de metrica muestra lo que aplica al apretar
 	*prSyncMetricButton {
 
 		var button = ~cbox_botm;
@@ -938,6 +904,104 @@ CaosBox {
 		^"";
 	}
 
+	*fileToken {
+
+		var letters = "abcdefghijklmnopqrstvwxyz";
+		var digits = "1234567890";
+		var target, stutters, chars, index;
+
+		// Mas probabilidad en 4-6, pero sin perder los extremos.
+		target = (2..8).wchoose([1, 2, 4, 5, 5, 3, 2].normalizeSum);
+		stutters = (0..2).wchoose([5, 3, 2].normalizeSum)
+			.min(target - 2);
+
+		chars = [letters.choose, digits.choose];
+		while { chars.size < (target - stutters) } {
+			chars = chars.add(if(1.0.rand < 0.6, {
+				letters.choose
+			}, {
+				digits.choose
+			}));
+		};
+
+		chars = chars.scramble;
+		stutters.do {
+			index = chars.size.rand;
+			chars = chars.insert(index, chars[index]);
+		};
+
+		^chars.scramble.join;
+
+	}
+
+	*setNamePrefix {|value|
+
+		fileNamePrefix = value;
+		if (value.isEmpty, {
+			^"Prefix removed form file name";
+		}, {
+			^("Prefix " + value + " added to filename");
+		})
+	}
+
+	*setNameSuffix {|value|
+
+		fileNameSuffix = value;
+		if (value.isEmpty, {
+			^"Suffix removed form file name";
+		}, {
+			^("Suffix " + value + " added to filename");
+		})
+
+	}
+
+	*fileName {|prefix = "loop", bpm, extension = "aiff", folder|
+
+		var date, token, base, name, counter, prefixPart, suffixPart;
+
+		prefix = prefix.asString;
+		if(prefix.endsWith("-").not, { prefix = prefix ++ "-" });
+
+		bpm = bpm ? (~cbox_seq !? {|seq| seq.bpm} ? 0);
+		bpm = bpm.round.asInteger;
+
+		extension = extension.asString;
+		if(extension.beginsWith("."), {
+			extension = extension.copyRange(1, extension.size - 1);
+		});
+
+		prefixPart = if(fileNamePrefix.notNil
+			and: { fileNamePrefix.asString.notEmpty }, {
+			fileNamePrefix.asString ++ "_"
+		}, {
+			""
+		});
+		suffixPart = if(fileNameSuffix.notNil
+			and: { fileNameSuffix.asString.notEmpty }, {
+			"_" ++ fileNameSuffix.asString
+		}, {
+			""
+		});
+
+		date = Date.getDate;
+		token = this.fileToken;
+		base = prefix ++ "caosbox_" ++ prefixPart ++ token ++ suffixPart
+			++ "-" ++ bpm ++ "_bpm-"
+			++ date.dayStamp ++ "-" ++ date.secStamp;
+		name = base ++ "." ++ extension;
+
+		if(folder.notNil, {
+			counter = 1;
+			while { File.exists(folder +/+ name) } {
+				counter = counter + 1;
+				name = base ++ "-" ++ counter ++ "." ++ extension;
+			};
+		});
+
+		^name;
+
+	}
+
 	*history {|state, name|
 
 		if(state == \start or: {state == \stop} or: {state == \load}, {
@@ -956,7 +1020,6 @@ CaosBox {
 
 	}
 
-	// analizadores flotantes: true abre FFT + osciloscopio, false los cierra
 	*freqAnalyzer {|active = false|
 
 		this.gui.freqAnalyzer(active);
@@ -988,7 +1051,6 @@ CaosBox {
 	}
 
 	//Regresa un array de 32 elementos
-	//parametro 'default' en todos los slots del array + 'in'; Parametro secundario: 'steps' especificos
 	*stepsArray {|default=50,in=52,steps=#[0,16]|
 
 		var arr = Array.fill(32,nil);
@@ -1011,7 +1073,6 @@ CaosBox {
 
 	}
 
-	// step patterns live in CaosTrack (~cbox_tracks). See Classes/CaosTrack.sc
 	*clearSteps {|track, steps|
 
 		var pattern = ~cbox_tracks[track];
@@ -1068,8 +1129,7 @@ CaosBox {
 
 	}
 
-	// Reemplaza los gates de una pista. `density` es la probabilidad 0..1 de
-	// cada step. Con `every` se repite cada N vueltas del secuenciador.
+	// Probabilidad 0..1 de cada step..
 	*randPattern {|track, density = 0.5, every|
 
 		var tr = this.tracks !? {|tracks| tracks[track]};
@@ -1149,7 +1209,7 @@ CaosBox {
 
 	}
 
-	// Aplica un random temporal y lo restaura al cerrar `loops` vueltas.
+	// Random temporal
 	// Detiene la evolucion periodica de randPattern para que no lo pise.
 	*fill {|track, density = 0.5, loops = 1|
 
@@ -1458,9 +1518,8 @@ CaosBox {
 
 		var eng = engine;
 
-		// Limpia solo el ambiente de CaosBox. El server y los nodos de otros
-		// proyectos siguen vivos.
-		guiRegistry !? { |gui| gui.randomColor(false) };// el easter egg no sobrevive al cierre
+		// Limpia el ambiente CB y otros proyectos siguen vivos.
+		guiRegistry !? { |gui| gui.randomColor(false) };
 		~cbox_seq !? { |seq| seq.stop };
 		~cbox_midi_free !? { ~cbox_midi_free.value };
 		CaosMIDI.free;

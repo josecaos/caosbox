@@ -53,6 +53,42 @@ CaosBox.randomTime(true);
 CaosBox.randomTime(false);
 ::
 
+subsection:: File names
+
+method:: fileName
+Builds a recording or history file name from the current date and time:
+
+```text
+loop-caosbox_f42z-126_bpm-261113-140511.aiff
+loop-caosbox_yy215-126_bpm-261113-140511.aiff
+history-caosbox_a7b2-126_bpm-261113-140511.scd
+```
+
+Arguments: prefix (code::"loop":: or code::"history"::), BPM, extension and an
+optional folder. If the folder is supplied and the file already exists, a
+counter is added before the extension.
+code::
+CaosBox.fileName("loop", 126);
+CaosBox.fileName("history", 126, "scd");
+CaosBox.fileName("loop", 126, "aiff", ~cbox_url +/+ "Recorded");
+::
+
+method:: fileToken
+Returns the token used by code::fileName::. Its length varies between 2 and 8
+characters. The base always has one letter and one number; extra characters are
+chosen with weight and the token can repeat characters like a small glitch.
+
+method:: setNamePrefix
+method:: setNameSuffix
+Add an optional thematic word around the random token:
+code::
+CaosBox.setNamePrefix("demo");
+CaosBox.setNameSuffix("glitch");
+CaosBox.fileName("loop", 126);
+// loop-caosbox_demo_37xf-glitch-126_bpm-261113-140511.aiff
+::
+Pass nil to remove the prefix or suffix.
+
 subsection:: Routing
 
 method:: route

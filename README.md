@@ -1,4 +1,4 @@
-## CaosBox v2.8.1
+## CaosBox v2.8.2
 
 **It's a not-so-common LiveCoding/AlgoRave music Secuencer/Processor for the CaosPercLib Class library, with a programming Interface and a GUI written in SuperCollider.**
 
@@ -56,7 +56,9 @@ Platform.userExtensionDir
     c.stop;
 ```
 ### MIDI control
+MIDI has been removed from app startup, you have to start it manually
 ```
+CaosMIDI.start;
 CaosMIDI.devices;
 ```
 ```

@@ -557,6 +557,32 @@ TestCaosBox : UnitTest {
 
 	}
 
+	test_fileNameFormat {
+
+		var name = CaosBox.fileName("loop", 126);
+		var history = CaosBox.fileName("history", 126, ".scd");
+		var token = CaosBox.fileToken;
+		var themed;
+
+		this.assert(name.beginsWith("loop-caosbox_"));
+		this.assert(name.endsWith(".aiff"));
+		this.assert(name.find("-126_bpm-").notNil,
+			"el BPM va sin fraccion y con sufijo _bpm");
+		this.assert(history.beginsWith("history-caosbox_"));
+		this.assert(history.endsWith(".scd"));
+		this.assert(token.size >= 2 and: { token.size <= 8 },
+			"el token tiene entre 2 y 8 caracteres");
+
+		CaosBox.setNamePrefix("demo");
+		CaosBox.setNameSuffix("glitch");
+		themed = CaosBox.fileName("loop", 126);
+		this.assert(themed.find("caosbox_demo_").notNil);
+		this.assert(themed.find("-glitch-126_bpm-").notNil);
+		CaosBox.setNamePrefix(nil);
+		CaosBox.setNameSuffix(nil);
+
+	}
+
 	test_delayRanges {
 
 		this.assertEquals(CaosBox.delayTimeMin, 0.005);

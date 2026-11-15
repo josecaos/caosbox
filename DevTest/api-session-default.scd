@@ -28,6 +28,14 @@ c.bpm(115);
 c.freqAnalyzer(true);
 c.guiAlpha(0.5);
 
+// Recording
+// Sufijo y prefiijos opcionales
+c.setNamePrefix("demo");
+c.setNameSuffix("session");
+
+c.record
+c.stopRecording;
+
 // Pad, and chords available variations
 g.waveforms;
 g.chordVariants;
