@@ -10,6 +10,18 @@
 
 # Changelog 
 
+- ### v2.8.3
+    - CaosGear → SynthDef → CaosPercLib data validation auditory
+    - Bugfixes: 
+        - Connect hihats pan to CaosGear
+        - Update customSignal arguments for Hihats2
+        - Update customSignal arguments for Hihats2Custom
+        - Unify params between chords and chords2 params
+        - Remove iphase and width from chords2 paramsantes
+    - Add CaosGear's percussion calls to keyword to avoid argument discrepancies
+    - Tests
+        - 696 assertions
+
 - ### v2.8.2
     - Refactor unique name generator
     - 1 letter + 1 number base from 2 to 8 random characters

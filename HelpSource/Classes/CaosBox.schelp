@@ -85,7 +85,7 @@ code::
 CaosBox.setNamePrefix("demo");
 CaosBox.setNameSuffix("glitch");
 CaosBox.fileName("loop", 126);
-// loop-caosbox_demo_37xf-glitch-126_bpm-261113-140511.aiff
+// loop-caosbox_demo_37xf_glitch-126_bpm-261113-140511.aiff
 ::
 Pass nil to remove the prefix or suffix.
 

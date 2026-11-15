@@ -71,7 +71,11 @@ CaosGear : CaosBox {
 
 		~cbox_b = {
 			var signal;
-			signal = CaosKick.ar(att,rel,modFreq,modbw,freq1,freq2,lowcutfreq,gate,amp1,amp2,pan);
+			signal = CaosKick.ar(
+				att: att, rel: rel, modFreq: modFreq, modbw: modbw,
+				freq1: freq1, freq2: freq2, lowcutfreq: lowcutfreq,
+				gate: gate, amp1: amp1, amp2: amp2, pan: pan
+			);
 			Out.ar(out,signal);
 		};
 
@@ -85,7 +89,9 @@ CaosGear : CaosBox {
 
 			~cbox_b = {
 				var signal;
-				signal = CaosKick.customSignal(ugenFunc,att,rel,pan);
+				signal = CaosKick.customSignal(
+					func: ugenFunc, att: att, rel: rel, pan: pan
+				);
 				Out.ar(out,signal);
 			};
 
@@ -105,7 +111,11 @@ CaosGear : CaosBox {
 		~cbox_b2 = {
 
 			var signal;
-			signal = CaosKick2.ar(att,rel,modFreq,modbw,bw,freq1,freq2,lowcutfreq,gate,amp,pan);
+			signal = CaosKick2.ar(
+				att: att, rel: rel, modFreq: modFreq, modbw: modbw,
+				bw: bw, freq1: freq1, freq2: freq2,
+				lowcutfreq: lowcutfreq, gate: gate, amp: amp, pan: pan
+			);
 			Out.ar(out,signal);
 
 		};
@@ -120,7 +130,9 @@ CaosGear : CaosBox {
 		if(ugenFunc != nil,{
 			~cbox_b2 = {
 				var signal;
-				signal = CaosKick2.customSignal(ugenFunc,att,rel,pan);
+				signal = CaosKick2.customSignal(
+					func: ugenFunc, att: att, rel: rel, pan: pan
+				);
 				Out.ar(out,signal);
 
 			};
@@ -135,7 +147,10 @@ CaosGear : CaosBox {
 
 		~cbox_t = {
 			var signal;
-			signal = CaosSnare.ar(att,rel,highcutfreq,rq,gate,amp1,amp2,pan);
+			signal = CaosSnare.ar(
+				att: att, rel: rel, highcutfreq: highcutfreq, rq: rq,
+				gate: gate, amp1: amp1, amp2: amp2, pan: pan
+			);
 			Out.ar(out,signal);
 		};
 
@@ -150,7 +165,9 @@ CaosGear : CaosBox {
 
 			~cbox_t = {
 				var signal;
-				signal = CaosSnare.customSignal(ugenFunc,att,rel,pan);
+				signal = CaosSnare.customSignal(
+					func: ugenFunc, att: att, rel: rel, pan: pan
+				);
 				Out.ar(out,signal);
 			};
 
@@ -168,7 +185,11 @@ CaosGear : CaosBox {
 		out = this.prResolveBus(out);
 		~cbox_t2 = {
 			var signal;
-			signal = CaosSnare2.ar(att,rel,iphase,bw,highcutfreq,rq,gate,amp1,amp2,pan);
+			signal = CaosSnare2.ar(
+				att: att, rel: rel, iphase: iphase, bw: bw,
+				highcutfreq: highcutfreq, rq: rq, gate: gate,
+				amp1: amp1, amp2: amp2, pan: pan
+			);
 			Out.ar(out,signal);
 		};
 		^this.prPercussion(\snare2, ~cbox_t2, "Snare2");
@@ -180,7 +201,9 @@ CaosGear : CaosBox {
 
 		~cbox_t2 = {
 			var signal;
-			signal = CaosSnare2.customSignal(ugenFunc,att,rel,pan);
+			signal = CaosSnare2.customSignal(
+				func: ugenFunc, att: att, rel: rel, pan: pan
+			);
 			Out.ar(out,signal);
 		};
 
@@ -192,7 +215,10 @@ CaosGear : CaosBox {
 		out = this.prResolveBus(out);
 		~cbox_h = {
 			var signal;
-			signal = CaosHats.ar(att,rel,highcutfreq,rq,gate,amp1,amp2);
+			signal = CaosHats.ar(
+				att: att, rel: rel, highcutfreq: highcutfreq, rq: rq,
+				gate: gate, amp1: amp1, amp2: amp2, pan: pan
+			);
 			Out.ar(out,signal);
 		};//
 		^this.prPercussion(\hihats, ~cbox_h, "HiHats");
@@ -203,7 +229,9 @@ CaosGear : CaosBox {
 
 		~cbox_h = {
 			var signal;
-			signal = CaosHats.customSignal(ugenFunc,out,att,rel,pan);
+			signal = CaosHats.customSignal(
+				func: ugenFunc, att: att, rel: rel, pan: pan
+			);
 			Out.ar(out,signal);
 		};//
 
@@ -216,7 +244,10 @@ CaosGear : CaosBox {
 
 		~cbox_h2 = {
 			var signal;
-			signal = CaosHats2.ar(att,rel,highcutfreq,rq,gate,amp1,amp2);
+			signal = CaosHats2.ar(
+				att: att, rel: rel, highcutfreq: highcutfreq, rq: rq,
+				gate: gate, amp1: amp1, amp2: amp2, pan: pan
+			);
 			Out.ar(out,signal);
 		};//
 		^this.prPercussion(\hihats2, ~cbox_h2, "HiHats2");
@@ -227,7 +258,9 @@ CaosGear : CaosBox {
 
 		~cbox_h2 = {
 			var signal;
-			signal = CaosHats2.customSignal(ugenFunc,out,att,rel,pan);
+			signal = CaosHats2.customSignal(
+				func: ugenFunc, att: att, rel: rel, pan: pan
+			);
 			Out.ar(out,signal);
 		};//
 		^this.prPercussion(\hihats2, ~cbox_h2, "HiHats2");
@@ -475,17 +508,19 @@ CaosGear : CaosBox {
 	}
 
 	chords2 {|out=#[50], semitoneArray=#[0, 2, 4, 5, 7, 9, 11], seqType='seq',
-		chordsArray=#['Mmaj7'], att=0.05, rel=1, iphase=0.025,
-		width=0.1, cutf=1200, rq=0.5, pan=0, amp=0.5, retrigger=true|
+		chordsArray=#['Mmaj7'], att=0.05, rel=1, cutf=1200, rq=0.5,
+		pan=0, amp=0.5, retrigger=true|
 
 		var instrument, defs, order;
 
 		defs = this.prChordDefs(chordsArray, chordVariants[\chords2], \chords2);
 		order = this.prNoteOrder(seqType);
 
+		// CaosGuitChords no tiene iphase/width: no se exponen ni se
+		// mandan al SynthDef.
 		instrument = CaosInstrument.synth(\chords2, \chords2, defs.first, CaosBox.resolveOut(out.asArray.first),
 			(
-				att: att, rel: rel, iphase: iphase, width: width,
+				att: att, rel: rel,
 				cutf: cutf, rq: rq, pan: pan, amp: amp
 			),
 			semitoneArray.asArray, \free, nil, retrigger, order, oneShot: true, target: this.prInstrumentGroup);

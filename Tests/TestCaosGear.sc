@@ -200,6 +200,10 @@ TestCaosGear : UnitTest {
 
 		this.assertEquals(chord.defName, \acordesdos_M);
 		this.assertEquals(chord.defNames, [\acordesdos_M, \acordesdos_M9]);
+		this.assert(chord.params[\iphase].isNil,
+			"chords2 no manda iphase a CaosGuitChords");
+		this.assert(chord.params[\width].isNil,
+			"chords2 no manda width a CaosGuitChords");
 
 	}
 

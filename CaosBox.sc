@@ -937,8 +937,8 @@ CaosBox {
 	*setNamePrefix {|value|
 
 		fileNamePrefix = value;
-		if (value.isEmpty, {
-			^"Prefix removed form file name";
+		if (value.isNil or: { value.asString.isEmpty }, {
+			^"Prefix removed from file name";
 		}, {
 			^("Prefix " + value + " added to filename");
 		})
@@ -947,8 +947,8 @@ CaosBox {
 	*setNameSuffix {|value|
 
 		fileNameSuffix = value;
-		if (value.isEmpty, {
-			^"Suffix removed form file name";
+		if (value.isNil or: { value.asString.isEmpty }, {
+			^"Suffix removed from file name";
 		}, {
 			^("Suffix " + value + " added to filename");
 		})

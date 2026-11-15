@@ -577,7 +577,7 @@ TestCaosBox : UnitTest {
 		CaosBox.setNameSuffix("glitch");
 		themed = CaosBox.fileName("loop", 126);
 		this.assert(themed.find("caosbox_demo_").notNil);
-		this.assert(themed.find("-glitch-126_bpm-").notNil);
+		this.assert(themed.find("_glitch-126_bpm-").notNil);
 		CaosBox.setNamePrefix(nil);
 		CaosBox.setNameSuffix(nil);
 

@@ -57,7 +57,7 @@ El alfabeto conserva la seleccion historica de CaosBox: letras sin `u`, digitos
 CaosBox.setNamePrefix("demo");
 CaosBox.setNameSuffix("glitch");
 CaosBox.fileName("loop", 126);
-// loop-caosbox_demo_37xf-glitch-126_bpm-261113-140511.aiff
+// loop-caosbox_demo_37xf_glitch-126_bpm-261113-140511.aiff
 ```
 
 El prefijo se inserta despues de `caosbox_` y antes del token; el sufijo, despues
