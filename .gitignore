@@ -3,3 +3,5 @@ Histories/*
 CodePads/*
 CodePads/CaosBox_liveCodePad-default.scd
 timbre_test/
+__pycache__/
+*.py[cod]
