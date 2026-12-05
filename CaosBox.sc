@@ -5,7 +5,7 @@ CaosBox {
 
 	classvar <server,url;
 	classvar <engine;
-	classvar <version = "2.8.2";
+	classvar <version = "2.9.0";
 	classvar guiRegistry;
 	classvar randPatterns;
 	classvar lastPatterns;
@@ -61,7 +61,6 @@ CaosBox {
 		},{
 			// System files
 			~cbox_urls = [
-				"CB/CaosBox-midi.scd",
 				"CB/CaosBox-vars.scd",
 				"CB/CaosBox-signal.scd",
 				"CB/CaosBox-synths.scd",
@@ -72,6 +71,7 @@ CaosBox {
 				"GUI/CaosBox-GUI_3.scd",
 				"GUI/CaosBox-GUI_4.scd",
 				"CB/CaosBox-seq.scd",
+				"CB/CaosBox-midi.scd",
 			];
 
 			// revisa dependencias obligatorias

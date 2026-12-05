@@ -1,3 +1,23 @@
+
+// Dependencias opcionales antes de arrancar
+"// CaosBox environment ...".inform;
+"// Reading Optional Dependencies".inform;
+// soporte para lcne-lib
+~cbox_lcne = \LCNE.asClass;
+switch(~cbox_lcne,
+	nil, {
+		"lcne-lib: Not Installed.".inform;
+	},
+	 {
+		(~cbox_url +/+ "opt/lcne-lib.scd").load;
+		"lcne-lib: OK.".inform;
+	}
+);
+"// End optionals".inform;
+
+
+
+
 ////////////////////////////////////////////
 //Global variables for CaosBox v2.1.1
 ///////////////////////////////////////////
@@ -79,17 +99,3 @@ CaosBox.prClearRandPatterns;
 //mainmelody
 ~cbox_mainmelody = CaosGear.new;
 ~cbox_degrees = Scale.minor.degrees;
-// Optionals
-"// Reading Optional Dependencies".inform;
-// soporte para lcne-lib
-~cbox_lcne = \LCNE.asClass;
-switch(~cbox_lcne,
-	nil, {
-		"lcne-lib: Not Installed.".inform;
-	},
-	 {
-		(~cbox_url +/+ "opt/lcne-lib.scd").load;
-		"lcne-lib: OK.".inform;
-	}
-);
-"// End optionals".inform;

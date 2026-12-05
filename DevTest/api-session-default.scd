@@ -15,6 +15,7 @@ CaosBox.gui.color.randomColor(true);
 (
 c = CaosBox;
 g = CaosGear;
+c.environment(false);
 )
 c.environment; //inicializa
 // c.environment(false); //inicializa Headless
@@ -29,9 +30,10 @@ c.freqAnalyzer(true);
 c.guiAlpha(0.5);
 
 // Recording
-// Sufijo y prefiijos opcionales
+// Sufijo y prefijos opcionales
 c.setNamePrefix("demo");
 c.setNameSuffix("session");
+c.setNamePrefix("");
 
 c.record
 c.stopRecording;

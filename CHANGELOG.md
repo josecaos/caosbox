@@ -10,6 +10,23 @@
 
 # Changelog 
 
+- ### v2.9.0
+    - Timber calibration
+        - Spectrum analisis on test for default values
+        - CaosPercLib repo audio analysis
+            - Instrument
+            - Family
+            - Class CaosPercLib
+            - Note / Duration
+            - Peak dBFS L/R
+            - True peak
+            - RMS dBFS
+            - Crest factor
+            - LUFS short-term / integrado
+            - Centroide espectral
+            - Trim dB trim
+    - Updated CB load and welcome behaviour
+
 - ### v2.8.3
     - CaosGear → SynthDef → CaosPercLib data validation auditory
     - Bugfixes: 
