@@ -37,20 +37,20 @@ SynthDef(\bajodos,{|out=50,att=0.2,rel=8,note=36,trig=4,filtminf=105,filtmaxf=12
 padWaves = #[\sin, \tri, \pulse];
 
 makePad = {|name, wave|
-	SynthDef(name, {|att=0.5,rel=1,note=57,semi=0,iphase=0,cutf=8920,rq=0.7,gate=0,amp=0.5,pan=0,out=50|
+	SynthDef(name, {|att=0.5,rel=1,note=57,semi=0,iphase=0,cutf=8920,rq=0.7,gate=0,amp=0.5,pan=0,harm=0,out=50|
 		Out.ar(out,CaosPad.ar(
 			waveform: wave, att: att, rel: rel, note: note, semi: semi,
 			phase: iphase, cutf: cutf, rq: rq, gate: gate,
-			amp: amp, pan: pan))}).add;
+			amp: amp, harm: harm, pan: pan))}).add;
 };
 
 padWaves.do {|wave| makePad.value(("ambuno_" ++ wave.asString).asSymbol, wave) };
 makePad.value(\ambuno, \sin);// alias historico
 
-SynthDef(\ambdos,{|att=0.5,rel=1,note=60,maxNote=60,fm=0.1,harm=1,gate=0,amp1=0.5,amp2=0.5,pan=0,out=50|
+SynthDef(\ambdos,{|att=0.5,rel=1,note=60,maxNote=60,fm=0.1,harm=1,gate=0,amp1=0.5,amp2=0.5,pan=0,mix=1,out=50|
 	Out.ar(out,CaosPad2.ar(
 		att: att, rel: rel, note: note, maxNote: maxNote, fm: fm,
-		harm: harm, gate: gate, amp1: amp1, amp2: amp2, pan: pan))}).add;
+		harm: harm, gate: gate, amp1: amp1, amp2: amp2, mix: mix, pan: pan))}).add;
 
 //Chords: un SynthDef por acorde; el nombre del SynthDef lo elige CaosGear
 chordWaves = #['M', 'm', 'M7', 'm7', 'Mmaj7', 'mmaj7', '5dim7', '5aug7'];
@@ -69,10 +69,11 @@ makeChord.value(\acordesuno, 'M');// alias historico
 chord2Waves = #['M', 'm', 'M7', 'm7', 'Mmaj7', 'mmaj7', 'M9', 'M9m', 'm9', 'm9m'];
 
 makeChord2 = {|name, chord|
-	SynthDef(name, {|att=0.1,rel=1,note=57,cutf=420,rq=0.5,gate=0,amp=0.5,pan=0,out=50|
+	SynthDef(name, {|att=0.1,rel=1,note=57,cutf=420,rq=0.5,gate=0,amp=0.5,pan=0,swipe=0,swipeDir=1,out=50|
 		Out.ar(out,CaosGuitChords.ar(
 			chord: chord, att: att, rel: rel, note: note,
-			cutf: cutf, rq: rq, gate: gate, amp: amp, pan: pan))}).add;
+			cutf: cutf, rq: rq, gate: gate, amp: amp,
+			swipe: swipe, swipeDir: swipeDir, pan: pan))}).add;
 };
 
 chord2Waves.do {|chord| makeChord2.value(("acordesdos_" ++ chord.asString).asSymbol, chord) };

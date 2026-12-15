@@ -23,7 +23,7 @@ Tdef.defaultQuant = 1;
 ~cbox_t2={var out=50;Out.ar(out,CaosSnare2.ar(
 	att: 0.01, rel: 0.16, iphase: 0.5, bw: 0.35,
 	highcutfreq: 270, rq: 0.35, gate: 1,
-	amp1: 0.1, amp2: 0.05, pan: 0
+	amp1: 0.1, amp2: 0.05, balance: 0.6, pan: 0
 ))};
 ~cbox_h={var out=50;Out.ar(out,CaosHats.ar(
 	att: 0.01, rel: 0.5, highcutfreq: 8330, rq: 0.25, gate: 1,

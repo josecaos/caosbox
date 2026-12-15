@@ -229,6 +229,40 @@ TestCaosGear : UnitTest {
 
 	}
 
+	test_padPassesHarm {
+
+		var pad = gear.pad(50, [48], 'seq', harm: 2);
+
+		this.assertEquals(pad.params[\harm], 2);
+
+	}
+
+	test_pad2PassesMix {
+
+		var pad2 = gear.pad2(50, [48], 'seq', mix: 0);
+
+		this.assertEquals(pad2.params[\mix], 0);
+
+	}
+
+	test_chords2PassesSwipe {
+
+		var chords2 = gear.chords2(50, [48], 'seq', swipe: 0.03, swipeDir: -1);
+
+		this.assertEquals(chords2.params[\swipe], 0.03);
+		this.assertEquals(chords2.params[\swipeDir], -1);
+
+	}
+
+	test_snare2AcceptsBalance {
+
+		var snare = gear.snare2(balance: 0.25);
+
+		this.assertEquals(snare.track, \snare2);
+		this.assert(snare.func.notNil, "balance builds the snare2 function");
+
+	}
+
 	test_lineInIsAOneShotVoice {
 
 		var instrument = gear.lineIn(50);

@@ -181,14 +181,14 @@ CaosGear : CaosBox {
 
 	}
 
-	snare2 {|out=50,att=0.01,rel=0.25,iphase=0.03,bw=0.5,highcutfreq=360,rq=0.25,gate=1,amp1=0.35,amp2=0.25,pan=0|
+	snare2 {|out=50,att=0.01,rel=0.25,iphase=0.03,bw=0.5,highcutfreq=360,rq=0.25,gate=1,amp1=0.35,amp2=0.25,pan=0,balance=0.6|
 		out = this.prResolveBus(out);
 		~cbox_t2 = {
 			var signal;
 			signal = CaosSnare2.ar(
 				att: att, rel: rel, iphase: iphase, bw: bw,
 				highcutfreq: highcutfreq, rq: rq, gate: gate,
-				amp1: amp1, amp2: amp2, pan: pan
+				amp1: amp1, amp2: amp2, pan: pan, balance: balance
 			);
 			Out.ar(out,signal);
 		};
@@ -451,7 +451,7 @@ CaosGear : CaosBox {
 
 	pad {|out=50, semitoneArray=#[48, 50, 52, 53, 55, 57, 59, 60], seqType='seq',
 		waveform='sin', att=0.25, rel=1, semi=0, iphase=0, cutf=8920, rq=0.85,
-		gate=0, amp=0.75, pan=0, retrigger=false|
+		gate=0, amp=0.75, pan=0, retrigger=false, harm=0|
 
 		var instrument, wave;
 
@@ -460,7 +460,7 @@ CaosGear : CaosBox {
 		instrument = CaosInstrument.synth(\pad, \amb, this.class.waveformDef(wave), CaosBox.resolveOut(out.asArray.first),
 			(
 				att: att, rel: rel, semi: semi, iphase: iphase,
-				cutf: cutf, rq: rq, amp: amp, pan: pan
+				cutf: cutf, rq: rq, amp: amp, harm: harm, pan: pan
 			),
 			semitoneArray.asArray, \free, nil, retrigger, this.prNoteOrder(seqType), oneShot: true, target: this.prInstrumentGroup);
 
@@ -470,14 +470,14 @@ CaosGear : CaosBox {
 
 	pad2 {|out=50, semitoneArray=#[48, 50, 52, 53, 55, 57, 59, 60], seqType='seq',
 		att=0.25, rel=1, maxNote=60, fm=0.125, harm=1, amp1=0.5, amp2=0.5, pan=0,
-		retrigger=false|
+		retrigger=false, mix=1|
 
 		var instrument;
 
 		instrument = CaosInstrument.synth(\pad2, \amb2, \ambdos, CaosBox.resolveOut(out.asArray.first),
 			(
 				att: att, rel: rel, maxNote: maxNote, fm: fm, harm: harm,
-				amp1: amp1, amp2: amp2, pan: pan
+				amp1: amp1, amp2: amp2, mix: mix, pan: pan
 			),
 			semitoneArray.asArray, \free, nil, retrigger, this.prNoteOrder(seqType), oneShot: true, target: this.prInstrumentGroup);
 
@@ -509,7 +509,7 @@ CaosGear : CaosBox {
 
 	chords2 {|out=#[50], semitoneArray=#[0, 2, 4, 5, 7, 9, 11], seqType='seq',
 		chordsArray=#['Mmaj7'], att=0.05, rel=1, cutf=1200, rq=0.5,
-		pan=0, amp=0.5, retrigger=true|
+		pan=0, amp=0.5, retrigger=true, swipe=0, swipeDir=1|
 
 		var instrument, defs, order;
 
@@ -521,7 +521,8 @@ CaosGear : CaosBox {
 		instrument = CaosInstrument.synth(\chords2, \chords2, defs.first, CaosBox.resolveOut(out.asArray.first),
 			(
 				att: att, rel: rel,
-				cutf: cutf, rq: rq, pan: pan, amp: amp
+				cutf: cutf, rq: rq, pan: pan, amp: amp,
+				swipe: swipe, swipeDir: swipeDir
 			),
 			semitoneArray.asArray, \free, nil, retrigger, order, oneShot: true, target: this.prInstrumentGroup);
 

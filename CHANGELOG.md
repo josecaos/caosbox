@@ -10,13 +10,18 @@
 
 # Changelog 
 
+- ### v2.9.1
+    - Update instrument arguments to CaosPercLib latest version
+        - CaosGear adds
+            - .snare2: balance
+            - .chords2: swipe, swipeDir
+            - .pad: harm
+            - .pad2: mix
+
 - ### v2.9.0
     - Timber calibration
         - Spectrum analisis on test for default values
         - CaosPercLib repo audio analysis
-            - Instrument
-            - Family
-            - Class CaosPercLib
             - Note / Duration
             - Peak dBFS L/R
             - True peak
