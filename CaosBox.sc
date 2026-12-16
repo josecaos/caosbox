@@ -5,7 +5,7 @@ CaosBox {
 
 	classvar <server,url;
 	classvar <engine;
-	classvar <version = "2.9.0";
+	classvar <version = "2.9.2";
 	classvar guiRegistry;
 	classvar randPatterns;
 	classvar lastPatterns;

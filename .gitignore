@@ -3,5 +3,6 @@ Histories/*
 CodePads/*
 CodePads/CaosBox_liveCodePad-default.scd
 timbre_test/
+wavperclib/
 __pycache__/
 *.py[cod]

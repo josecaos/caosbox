@@ -1,4 +1,4 @@
-//CaosBox v2.9.0 Welcome
+//CaosBox v2 Welcome
 (
 Task({|i|
 	var texto = "CaosBox v" ++ CaosBox.version;

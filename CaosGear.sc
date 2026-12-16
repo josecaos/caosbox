@@ -1,5 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
-// Copyright (C) 2014-2026 Carlos Hasbun (josecaos)
 CaosGear : CaosBox {
 
 	var <instance_id;
@@ -66,7 +64,7 @@ CaosGear : CaosBox {
 
 	}
 
-	kick {|out=50,att=0.01,rel=0.25,modFreq=2,modbw=0.25,freq1=60,freq2=52,lowcutfreq=45,gate=1,amp1=1,amp2=0.25,pan=0|
+	kick {|out=50,att=0.01,rel=0.25,modFreq=2,modbw=0.25,freq1=60,freq2=52,lowcutfreq=45,gate=1,amp1=1.204,amp2=0.301,pan=0|
 		out = this.prResolveBus(out);
 
 		~cbox_b = {
@@ -105,7 +103,7 @@ CaosGear : CaosBox {
 
 	}
 
-	kick2 {|out=50,att=0.01,rel=0.5,modFreq=2,modbw=0.5,bw=0.2,freq1=60,freq2=64,lowcutfreq=45,gate=1,amp=0.15,pan=0|
+	kick2 {|out=50,att=0.01,rel=0.5,modFreq=2,modbw=0.5,bw=0.2,freq1=60,freq2=64,lowcutfreq=45,gate=1,amp=0.197,pan=0,amp2=0.985|
 		out = this.prResolveBus(out);
 
 		~cbox_b2 = {
@@ -114,7 +112,8 @@ CaosGear : CaosBox {
 			signal = CaosKick2.ar(
 				att: att, rel: rel, modFreq: modFreq, modbw: modbw,
 				bw: bw, freq1: freq1, freq2: freq2,
-				lowcutfreq: lowcutfreq, gate: gate, amp: amp, pan: pan
+				lowcutfreq: lowcutfreq, gate: gate, amp: amp,
+				amp2: amp2, pan: pan
 			);
 			Out.ar(out,signal);
 
@@ -142,7 +141,7 @@ CaosGear : CaosBox {
 
 	}
 
-	snare {|out=50,att=0.01,rel=0.25,highcutfreq=360,rq=0.25,gate=1,amp1=0.35,amp2=0.1,pan=0|
+	snare {|out=50,att=0.01,rel=0.25,highcutfreq=360,rq=0.25,gate=1,amp1=0.358,amp2=0.102,pan=0|
 		out = this.prResolveBus(out);
 
 		~cbox_t = {
@@ -181,7 +180,7 @@ CaosGear : CaosBox {
 
 	}
 
-	snare2 {|out=50,att=0.01,rel=0.25,iphase=0.03,bw=0.5,highcutfreq=360,rq=0.25,gate=1,amp1=0.35,amp2=0.25,pan=0,balance=0.6|
+	snare2 {|out=50,att=0.01,rel=0.25,iphase=0.03,bw=0.5,highcutfreq=360,rq=0.25,gate=1,amp1=0.657,amp2=0.469,pan=0,balance=0.6|
 		out = this.prResolveBus(out);
 		~cbox_t2 = {
 			var signal;
@@ -211,7 +210,7 @@ CaosGear : CaosBox {
 
 	}
 
-	hihats {|out=50,att=0.01,rel=0.1,highcutfreq=8330,rq=0.15,gate=1,amp1=0.9,amp2=0.9,pan=0|
+	hihats {|out=50,att=0.01,rel=0.1,highcutfreq=8330,rq=0.15,gate=1,amp1=1,amp2=1,pan=0|
 		out = this.prResolveBus(out);
 		~cbox_h = {
 			var signal;
@@ -239,7 +238,7 @@ CaosGear : CaosBox {
 
 	}
 
-	hihats2 {|out=50,att=0.01,rel=0.1,highcutfreq=12330,rq=0.5,gate=1,amp1=0.9,amp2=0.9,pan=0|
+	hihats2 {|out=50,att=0.01,rel=0.1,highcutfreq=12330,rq=0.5,gate=1,amp1=5,amp2=5,pan=0|
 		out = this.prResolveBus(out);
 
 		~cbox_h2 = {
@@ -403,7 +402,7 @@ CaosGear : CaosBox {
 
 	bass {|out=50, semitoneArray=#[48, 50, 52, 53, 55, 57, 59, 60], seqType='seq',
 		att=0.01, rel=0.5, filtMinFreq=45, filtMaxFreq=12420, filtTime=0.125,
-		rq=0.25, iphase=0.5, amp1=0.5, amp2=0.5, pan=0, retrigger=true|
+		rq=0.25, iphase=0.5, amp1=0.844, amp2=0.844, pan=0, retrigger=true|
 
 		var instrument;
 
@@ -432,7 +431,7 @@ CaosGear : CaosBox {
 
 	bass2 {|out=50, semitoneArray=#[48, 50, 52, 53, 55, 57, 59, 60], seqType='seq',
 		att=0.01, rel=0.5, filtTrig=4, filtMinFreq=45, filtMaxFreq=12420,
-		filtTime=0.25, rq=0.5, bw=0.5, iphase=0.5, amp1=0.5, amp2=0.5, pan=0, retrigger=true|
+		filtTime=0.25, rq=0.5, bw=0.5, iphase=0.5, amp1=5.105, amp2=5.105, pan=0, retrigger=true|
 
 		var instrument;
 
@@ -451,7 +450,7 @@ CaosGear : CaosBox {
 
 	pad {|out=50, semitoneArray=#[48, 50, 52, 53, 55, 57, 59, 60], seqType='seq',
 		waveform='sin', att=0.25, rel=1, semi=0, iphase=0, cutf=8920, rq=0.85,
-		gate=0, amp=0.75, pan=0, retrigger=false, harm=0|
+		gate=0, amp=1.01, pan=0, retrigger=false, harm=0|
 
 		var instrument, wave;
 
@@ -469,7 +468,7 @@ CaosGear : CaosBox {
 	}
 
 	pad2 {|out=50, semitoneArray=#[48, 50, 52, 53, 55, 57, 59, 60], seqType='seq',
-		att=0.25, rel=1, maxNote=60, fm=0.125, harm=1, amp1=0.5, amp2=0.5, pan=0,
+		att=0.25, rel=1, maxNote=60, fm=0.125, harm=1, amp1=1.015, amp2=1.015, pan=0,
 		retrigger=false, mix=1|
 
 		var instrument;
@@ -487,7 +486,7 @@ CaosGear : CaosBox {
 
 	chords {|out=50, semitoneArray=#[48, 50, 52, 53, 55, 57, 59], seqType='seq',
 		chordsArray=#['Mmaj7', 'M', 'm'], att=0.05, rel=1, iphase=0.025,
-		width=0.1, cutf=1200, rq=0.5, pan=0, amp=0.5, retrigger=true|
+		width=0.1, cutf=1200, rq=0.5, pan=0, amp=1, retrigger=true|
 
 		var instrument, defs, order;
 
@@ -509,7 +508,7 @@ CaosGear : CaosBox {
 
 	chords2 {|out=#[50], semitoneArray=#[0, 2, 4, 5, 7, 9, 11], seqType='seq',
 		chordsArray=#['Mmaj7'], att=0.05, rel=1, cutf=1200, rq=0.5,
-		pan=0, amp=0.5, retrigger=true, swipe=0, swipeDir=1|
+		pan=0, amp=1.272, retrigger=true, swipe=0, swipeDir=1|
 
 		var instrument, defs, order;
 
@@ -581,3 +580,5 @@ CaosGear : CaosBox {
 
 	}
 }
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2014-2026 Carlos Hasbun (josecaos)

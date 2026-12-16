@@ -10,6 +10,20 @@
 
 # Changelog 
 
+- ### v2.9.2
+    - Timbre calibration
+        - Normalize CaosBox default levels to -3 dBFS peak
+            - Startup defaults
+            - CaosGear defaults
+            - CB SynthDefs
+            - Preserve amp1/amp2 ratios
+        - Add amp2 argument to CaosGear.kick2
+    - Timbre bench
+        - Fix RandSeed 2025 for reproducible measurements
+        - Update to CaosPercLib v1.3.9 default metadata
+        - Audio analysis report and CSV
+        - Add LUFs and True peak to audio analysis
+
 - ### v2.9.1
     - Update instrument arguments to CaosPercLib latest version
         - CaosGear adds
@@ -19,18 +33,19 @@
             - .pad2: mix
 
 - ### v2.9.0
-    - Timber calibration
-        - Spectrum analisis on test for default values
-        - CaosPercLib repo audio analysis
-            - Note / Duration
-            - Peak dBFS L/R
-            - True peak
+    - Timbre calibration
+        - Offline bench comparing CaosPercLib and CaosBox default levels
+        - 28 cases with note and duration
+        - Measurements:
+            - peak dBFS L/R
             - RMS dBFS
             - Crest factor
-            - LUFS short-term / integrado
-            - Centroide espectral
-            - Trim dB trim
+        - Group peak median and peak trim to -6 dB reference
+        - Measurement report in CSV
     - Updated CB load and welcome behaviour
+        - Optional dependencies loaded before environment setup
+        - MIDI setup loaded after sequencer setup
+        - Welcome message updated
 
 - ### v2.8.3
     - CaosGear → SynthDef → CaosPercLib data validation auditory
