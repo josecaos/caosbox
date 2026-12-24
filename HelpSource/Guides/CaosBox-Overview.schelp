@@ -1,0 +1,188 @@
+title:: CaosBox Overview
+summary:: Quick start, instruments, sequencing, routing and MIDI in CaosBox.
+categories:: CaosBox
+related:: Classes/CaosBox, Classes/CaosGear, Classes/CaosInstrument, Classes/CaosTrack, Classes/CaosSequencer, Classes/CaosMIDI
+
+description::
+CaosBox is a live-coding sequencer and processor built on
+link::Classes/CaosBox:: and the CaosPercLib instruments. This guide shows the
+normal workflow and the current instrument arguments. For the complete method
+reference see the class pages.
+
+section:: Requirements and startup
+
+Install CaosPercLib in the SuperCollider extensions directory. CaosBox then loads
+the engine, SynthDefs, default instruments, sequencer, FX and GUI.
+
+code::
+CaosBox.environment;
+::
+
+For a session without the GUI:
+
+code::
+CaosBox.environment(false);
+::
+
+After startup, a CaosBox session can be started and stopped with:
+
+code::
+CaosBox.play;
+CaosBox.stop;
+CaosBox.close;
+::
+
+The optional LCNE dependency is detected and loaded automatically when present.
+
+section:: Instruments
+
+Instruments are built with link::Classes/CaosGear::. Each constructor registers
+the voice on a track and returns a link::Classes/CaosInstrument::.
+
+code::
+g = CaosGear.new;
+k = g.kick(\master);
+k.toTrack([0, 4, 8, 12]);
+::
+
+The percussion constructors are code::kick::, code::kick2::, code::snare::,
+code::snare2::, code::hihats:: and code::hihats2::. They use one-shot
+CaosPercLib envelopes, so every step creates a new voice. The melodic
+constructors are code::bass::, code::bass2::, code::pad::, code::pad2::,
+code::chords:: and code::chords2::.
+
+code::
+g = CaosGear.new;
+p = g.pad(\reverb, waveform: \tri, harm: 2);
+p.toTrack([0, 8, 16, 24]);
+c = g.chords2(\master, [48, 55], \rand, ['m', 'M7'], swipe: 0.03, swipeDir: -1);
+c.toTrack([0, 16]);
+::
+
+Common instrument arguments are documented on link::Classes/CaosGear::. The
+arguments added for CaosPercLib 1.3.9 are:
+
+list::
+## code::harm:: — harmonic layers on code::pad:: (0..4); also harmonic count on code::pad2::.
+## code::mix:: — code::pad2:: crossfade: 0 is the clean Blip branch and 1 is the nested Blip branch.
+## code::balance:: — code::snare2:: noise/wood balance: 0 air noise, 1 wood resonator.
+## code::swipe::, code::swipeDir:: — code::chords2:: pick stroke length in seconds and direction (1 ascending, -1 descending).
+## code::amp2:: — second oscillator amplitude of code::kick2::.
+::
+
+CaosBox instrument defaults are level-calibrated around -3 dBFS peak, while the
+CaosPercLib classes remain the source of the synthesis. The state of a voice is
+available through its link::Classes/CaosInstrument:: getters; its timbre can be
+changed without rebuilding the instrument:
+
+code::
+p.updateTimbre(waveform: \pulse);
+c.updateTimbre(chord: 'M9');
+::
+
+section:: Sequencing and patterns
+
+The sequencer has 32 steps by default. Steps can be edited with the
+link::Classes/CaosBox:: API or with the per-track views.
+
+code::
+CaosBox.setSteps(\kick, [0, 4, 8, 12]);
+CaosBox.setStep(\kick, 16, true);
+CaosBox.clearSteps(\kick, [8, 12]);
+::
+
+Pattern tools preserve the current notes and chords on melodic tracks:
+
+code::
+CaosBox.randPattern(\kick, density: 0.5, every: 4);
+CaosBox.stopRandPattern(\kick);
+CaosBox.restorePattern(\kick);
+CaosBox.fill(\kick, density: 0.75, loops: 2);
+::
+
+Playback probability and repeaters can be applied per track and per step:
+
+code::
+CaosBox.trackProbability(\kick, 0.75);
+CaosBox.repeater(\kick, [0, 4], repetitions: 4, metric: 1 / 2);
+CaosBox.removeRepeater(\kick, [0, 4]);
+::
+
+Mute and solo affect CaosBox audio without stopping the sequence or MIDI taps.
+
+code::
+CaosBox.mute(\hihats, true);
+CaosBox.solo(\bass, true);
+CaosBox.solo(\bass, false);
+::
+
+section:: Routing and FX
+
+Tracks and FX use named buses. The engine resolves names, indices and Bus
+objects.
+
+code::
+CaosBox.route(\bass, \reverb);
+CaosBox.fxRoute(\pitch, \delay);
+CaosBox.fxRoute(\delay, \master);
+CaosBox.fx(\reverb, 0.25, 0.8, 0.5);
+CaosBox.fx(\delay, 0.5, 1.0);
+::
+
+Periodic FX automation is started and stopped with code::autoFx:::
+
+code::
+CaosBox.autoFx(\reverb, true, \fast, [0.1, 0.5, 1], [0.1, 0.9], [0.1, 0.8]);
+CaosBox.autoFx(\reverb, false);
+::
+
+The available FX names are code::\reverb::, code::\delay::, code::\pitch::,
+code::\lpf::, code::\hpf::, code::\bpf:: and code::\grains::.
+
+section:: MIDI
+
+MIDI is not initialized by the CaosBox startup. Start it manually before
+connecting devices:
+
+code::
+CaosMIDI.start;
+CaosMIDI.devices;
+CaosMIDI.connectOnly("USB X-Session");
+::
+
+Play a melodic track from a keyboard, send a track to an external synth, or sync
+with an external clock:
+
+code::
+CaosMIDI.attachIn(\bass, "MPK mini 3", 0);
+CaosMIDI.attachOut(\kick, "CH345", 0, note: 36);
+CaosMIDI.attachMasterSync("CH345");
+CaosMIDI.attachSlaveSync("j2a_bridge");
+::
+
+See link::Classes/CaosMIDI:: for detaching taps, clock transport and panic.
+
+section:: Files and GUI tools
+
+Recordings and history files use the prefix/suffix name system:
+
+code::
+CaosBox.setNamePrefix("demo");
+CaosBox.setNameSuffix("glitch");
+CaosBox.fileName("loop", 126);
+CaosBox.record;
+CaosBox.stopRecording;
+::
+
+The floating FFT and oscilloscope window is controlled from CaosBox or the GUI:
+
+code::
+CaosBox.freqAnalyzer(true);
+CaosBox.freqAnalyzer(false);
+CaosBox.gui.color(\orange);
+CaosBox.gui.randomColor(true);
+::
+
+For the full API see link::Classes/CaosBox::, link::Classes/CaosGear::,
+link::Classes/CaosTrack::, link::Classes/CaosSequencer:: and
+link::Classes/CaosBoxGUI::.

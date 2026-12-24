@@ -4,59 +4,172 @@ categories:: CaosBox
 related:: Classes/CaosSequencer, Classes/CaosInstrument
 
 description::
-Each track (link::Classes/CaosBox#*tracks::) is a CaosTrack. The mode defines what
-each step stores:
+Each track in link::Classes/CaosBox#*tracks:: is a CaosTrack. The mode defines
+what each step stores:
 
 list::
 ## code::\snapshot::: stores the resolved value when the step is marked (percussion).
 ## code::\live::: stores only the gate and resolves the voice on trigger (melodic).
 ::
 
+A track owns the gate, flam and repeater arrays for its steps and exposes the
+current voice, route and callback hooks. The default size is 32 steps. The state
+getters are code::name::, code::mode::, code::size::, code::steps::,
+code::flams::, code::repeaters::, code::source::, code::muted::, code::solo::,
+code::probability::, code::instrument::, code::out::, code::pendingInstrument::
+and code::target::. The callback slots are code::onChange::, code::onFlamChange::,
+code::onRepeaterChange::, code::onTrigger:: and code::onCommand::.
+
 classmethods::
 
-subsection:: Pattern generation
+subsection:: Construction and pattern generation
+
+method:: new
+Creates a track.
+code::
+t = CaosTrack.new(\bass, \live, 32);
+::
+argument:: name
+Track name.
+argument:: mode
+code::\snapshot:: or code::\live::. Defaults to code::\live::.
+argument:: size
+Number of steps. Defaults to code::defaultSize:: (32).
+argument:: source
+Function that resolves a step value for a code::\snapshot:: track. Required
+for snapshot tracks.
+
+method:: defaultSize
+Default number of steps, 32.
+
+method:: modes
+Valid track modes: code::\snapshot:: and code::\live::.
+
+method:: repeaterMetrics
+Valid repeater metrics: code::1::, code::1/2::, code::1/3::, code::1/4:: and
+code::1/8::.
 
 method:: randomIndices
-Returns an array of step indices for a random gate pattern.
-code::density:: is the probability (0..1) that each step is included. It is the
-pure generator used by code::CaosBox.randPattern::; it does not modify a track.
+Returns an array of step indices for a random gate pattern. code::density:: is
+the probability 0..1 that each step is included. This is the pure generator used
+by code::CaosBox.randPattern::; it does not modify a track.
 code::
 CaosTrack.randomIndices(32, 0.5);
 ::
+argument:: size
+Number of steps. Defaults to 32.
+argument:: density
+Probability 0..1. Defaults to 0.5.
 
-subsection:: Solo state
+method:: isValidRepeaterMetric
+Returns true when code::metric:: is one of the supported repeater fractions.
+
+method:: repeaterIntervals
+Returns the extra-hit time offsets in seconds for a repeater.
+code::
+CaosTrack.repeaterIntervals(4, 1/2, 0.25);
+::
+argument:: repetitions
+Number of extra hits. Defaults to 1.
+argument:: metric
+Fraction of the step window. Defaults to 1.
+argument:: stepDur
+Step duration in beats. Defaults to 0.25.
 
 method:: clearSolos
 Drops every active solo. The environment calls it when it builds new tracks so a
-fresh session never inherits the solos of the previous one.
+fresh session never inherits solos from the previous one.
 
 instancemethods::
 
-subsection:: API
+subsection:: Reading
+
+method:: at
+Returns the stored value at a step index, or nil when the index is invalid.
+argument:: index
+Step index.
+
+method:: indices
+Returns the array of active step indices.
+
+method:: count
+Returns the number of active steps.
+
+method:: isEmpty
+Returns true when no step is active.
+
+method:: notEmpty
+Returns true when at least one step is active.
+
+method:: isValidIndex
+Returns true when the index is an integer inside 0..size-1.
+
+method:: asArray
+Returns a copy of the gate array. Mutating the copy does not change the track.
+
+subsection:: Writing
+
+method:: put
+Stores a value at a step index and notifies code::onChange::. Setting nil also
+clears the flam and repeater at that step. Invalid indices are ignored.
+argument:: index
+Step index.
+argument:: value
+Step value, or nil to clear.
 
 method:: putStep
-method:: put
-method:: clear
-method:: at
-method:: step
+Enables or clears a step. On a code::\snapshot:: track an enabled step stores
+the value returned by code::source::; on code::\live:: it stores true.
 code::
-t = CaosTrack.new(\bass, \live, 32);
 t.putStep(0, true);
-t.putStep(4, true);
-t.clear(4);
-t.step(0);
+t.putStep(4, false);
 ::
+argument:: index
+Step index.
+argument:: on
+True to enable, false to clear. Defaults to true.
+
+method:: clear
+Clears the selected steps. Without arguments the whole track is cleared.
+code::
+t.clear(4);
+t.clear([0, 4, 8]);
+t.clear;
+::
+argument:: stepsToClear
+Optional step index or array of indices.
+
+method:: setIndices
+Replaces or adds active steps. Invalid indices are ignored. With
+code::clearFirst: true:: the existing pattern is cleared first.
+code::
+t.setIndices([0, 4, 8], true);
+t.setIndices([2, 6], false);
+::
+argument:: indicesToSet
+Step indices to activate.
+argument:: clearFirst
+Clear the track before setting the new indices. Defaults to true.
+
+method:: toggle
+Toggles one step on or off.
+argument:: index
+Step index.
 
 method:: flam
 Adds a flam to one or more percussion steps. Only valid for code::\snapshot::
-tracks.
+tracks. Adding a flam removes an existing repeater on the same step.
 code::
-t.flam(4);                    // amount 0.5, one extra hit
-t.flam(4, 0.25, 2);           // two extra hits
-t.flam([0, 4, 8], 0.5, 1);    // several steps
+t.flam(4);
+t.flam(4, 0.25, 2);
+t.flam([0, 4, 8], 0.5, 1);
 ::
-code::amount:: is the opening between hits (0..1) and code::repeats:: is the
-number of extra hits (1..4). The hits are scheduled in tempo-relative time.
+argument:: stepsToMark
+Step index or array of indices.
+argument:: amount
+Opening between hits from 0 to 1. Defaults to 0.5.
+argument:: repeats
+Number of extra hits from 1 to 4. Defaults to 1.
 
 method:: removeFlam
 Removes the flam from one or more steps.
@@ -64,88 +177,147 @@ code::
 t.removeFlam(4);
 t.removeFlam([0, 4, 8]);
 ::
+argument:: stepsToRemove
+Step index or array of indices.
 
 method:: flamAt
-Returns the flam event for a step, or code::nil::.
-code::
-t.flamAt(4); // (amount: 0.5, repeats: 1)
-::
+Returns the flam event for a step, or nil.
+argument:: index
+Step index.
 
 method:: repeater
 Marks one or more steps with a repeater. code::repetitions:: are extra hits and
-code::metric:: is the fraction of the step window (code::1::, code::1/2::,
-code::1/3::, code::1/4:: or code::1/8::). The mark is exclusive with flam.
+code::metric:: is the fraction of the step window. The mark is exclusive with a
+flam. With code::repetitions: 0:: the repeater is removed.
 code::
 t.repeater(0, 4, 1/2);
 ::
+argument:: stepsToMark
+Step index or array of indices.
+argument:: repetitions
+Number of extra hits, 0..16. Defaults to 1.
+argument:: metric
+Fraction of the step window: 1, 1/2, 1/3, 1/4 or 1/8. Defaults to 1.
 
 method:: removeRepeater
+Removes the repeater from one or more steps.
+argument:: stepsToRemove
+Step index or array of indices.
+
 method:: repeaterAt
-Removes or returns a repeater mark.
-code::
-t.removeRepeater(0);
-t.repeaterAt(0);
-::
+Returns the repeater event for a step, or nil.
+argument:: index
+Step index.
 
-method:: onFlamChange
-Callback code::{|track, index, value| ... }:: when a flam is added or removed;
-the GUI uses it to redraw the step dot.
-
-method:: muted
-Read-only state set by code::CaosBox.mute::. A muted track keeps its pattern and
-its melodic line advances, but it does not trigger or play percussion audio. A
-MIDI tap attached to the track keeps receiving the command path.
-code::
-CaosBox.mute(\kick, true);
-CaosBox.mute(\kick, false);
-::
-
-method:: solo
-Read-only state set by code::CaosBox.solo::. While at least one track is soloed,
-only the soloed tracks are audible in CaosBox. Several solos can coexist and mute
-wins over solo. MIDI taps are not affected by the audio solo.
-code::
-CaosBox.solo(\bass, true);
-CaosBox.solo(\bass, false);
-::
-
-method:: isAudible
-The resolved state: not muted and either no solo is active or this track is one
-of the solos. Code::CaosTrack.step:: uses it before triggering.
-
-method:: probability
-Read-only playback chance, set by code::CaosBox.trackProbability::. It is
-independent of the pattern: a value below 1 makes active steps miss some passes
-without editing their gates. In melodic tracks the line still advances; in
-percussion the step and its flam are skipped. The default is code::1.0::.
+subsection:: Snapshot and restore
 
 method:: snapshotPattern
 Returns an event with copies of the complete gate, flam and repeater arrays
 (code::steps::, code::flams:: and code::repeaters::). The index is the position
-in those fixed-size arrays, so there is no separate order to remember.
+in those fixed-size arrays.
 
 method:: restorePattern
 Restores a snapshot returned by code::snapshotPattern::. The three arrays are
 copied back by position and the view is notified for every step, flam and
 repeater. A snapshot from a different track size is rejected.
+argument:: snapshot
+Event returned by code::snapshotPattern::.
+
+subsection:: Mute, solo and probability
+
+method:: muted
+Getter/setter for the mute state. In application code use code::CaosBox.mute::.
+A muted track keeps its pattern and its melodic line advances, but it does not
+trigger or play audio.
+code::
+track.muted = true;
+::
+argument:: state
+True to mute, false to unmute.
+
+method:: solo
+Getter/setter for the solo state. In application code use code::CaosBox.solo::.
+Several solos can coexist and mute wins over solo.
+code::
+track.solo = true;
+::
+argument:: state
+True to solo, false to unsolo.
+
+method:: probability
+Getter/setter for the playback chance. In application code use
+code::CaosBox.trackProbability::. A value below 1 makes active steps miss some
+passes without editing their gates. The default is 1.0.
+code::
+track.probability = 0.75;
+::
+argument:: value
+Playback chance from 0 to 1.
+
+method:: isAudible
+Returns the resolved state: not muted and either no solo is active or this
+track is one of the soloed tracks. code::CaosTrack.step:: uses it before
+triggering.
+
+subsection:: Voice and transport
 
 method:: setInstrument
+Assigns the track voice. The first voice becomes active immediately; a
+replacement stays pending until the next trigger.
+argument:: newInstrument
+A link::Classes/CaosInstrument::.
+
+method:: advance
+Advances the active melodic voice's note line.
+code::
+t.advance;
+::
+
+method:: trigger
+Activates a pending voice and triggers the active voice.
+code::
+t.trigger;
+::
+
+method:: step
+Runs one sequencer step: advances a melodic line or resolves a percussion
+function, then triggers it when the step is active and audible. This is the
+method the sequencer calls; it is usually not called directly.
+argument:: index
+Step index.
+argument:: stepDur
+Step duration in beats. Defaults to 0.25.
+
+method:: activatePending
+Replaces the active voice with the pending voice, releasing the old one. It is
+called by code::trigger::.
+
 method:: releaseInstrument
-The first voice enters immediately; a replacement stays pending until the next
-trigger (code::activatePending::).
+Releases the active and pending voices and clears both references.
+code::
+t.releaseInstrument;
+::
+
+subsection:: Callbacks
 
 method:: onChange
 Callback code::{|track, index, value| ... }:: when a step changes; the GUI uses it
 to redraw.
 
+method:: onFlamChange
+Callback code::{|track, index, value| ... }:: when a flam is added or removed.
+
+method:: onRepeaterChange
+Callback code::{|track, index, value| ... }:: when a repeater changes.
+
 method:: onTrigger
 Audio callback code::{|track, index, value, voice| ... }:: after a step really
 triggers or plays. It does not fire for off steps, muted/soloed tracks or skipped
 playback probability. The voice is the current link::Classes/CaosInstrument:: on
-melodic tracks and code::nil:: for percussion.
+melodic tracks and nil for percussion.
 
 method:: onCommand
 Command callback code::{|track, index, value, voice| ... }:: when a step passes
-the gate and playback probability, before the audio mute/solo is applied. It is
-used by MIDI taps so the external sequence can keep running while CaosBox audio
-is muted or soloed. It does not fire for off steps or skipped probability.
+the gate and playback probability, before audio mute/solo is applied. It is used
+by MIDI taps so the external sequence can keep running while CaosBox audio is
+muted or soloed. It does not fire for off steps or skipped probability.

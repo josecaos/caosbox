@@ -1343,10 +1343,10 @@ CaosBox {
 			'lpf',{
 				if(play == true, {
 					switch(speed,
-						'normal',{"velocidad 'normal'".postcln;~cbox_divlpf = 1;"LPF normal speed".postln},
-						'fast',{"velocidad 'fast'".postcln;~cbox_divlpf = 0.5; "LPF normal speed".postln},
-						'slow',{"velocidad 'slow'".postcln;~cbox_divlpf = 2; "LPF normal speed".postln},
-						'slowest',{"velocidad 'slowest'".postcln;~cbox_divlpf = 4; "LPF normal speed".postln}
+						'normal',{"'normal' speed".inform;~cbox_divlpf = 1;"LPF normal speed".postln},
+						'fast',{"'fast' speed".inform;~cbox_divlpf = 0.5; "LPF normal speed".postln},
+						'slow',{"'slow' speed".inform;~cbox_divlpf = 2; "LPF normal speed".postln},
+						'slowest',{"'slowest' speed".inform;~cbox_divlpf = 4; "LPF normal speed".postln}
 					);
 					~cbox_autolpffreq=argArr1.asArray;
 					~cbox_autolpfband=argArr2.asArray;
@@ -1365,10 +1365,10 @@ CaosBox {
 			'hpf',{
 				if(play == true, {
 					switch(speed,
-						'normal',{"velocidad 'normal'".postcln;~cbox_divhpf = 1;"HPF normal speed".postln},
-						'fast',{"velocidad 'fast'".postcln;~cbox_divhpf = 0.5; "HPF normal speed".postln},
-						'slow',{"velocidad 'slow'".postcln;~cbox_divhpf = 2; "HPF normal speed".postln},
-						'slowest',{"velocidad 'slowest'".postcln;~cbox_divhpf = 4; "HPF normal speed".postln}
+						'normal',{"'normal' speed".inform;~cbox_divhpf = 1;"HPF normal speed".postln},
+						'fast',{"'fast' speed".inform;~cbox_divhpf = 0.5; "HPF normal speed".postln},
+						'slow',{"'slow' speed".inform;~cbox_divhpf = 2; "HPF normal speed".postln},
+						'slowest',{"'slowest' speed".inform;~cbox_divhpf = 4; "HPF normal speed".postln}
 					);
 					~cbox_autohpffreq=argArr1.asArray;
 					~cbox_autohpfband=argArr2.asArray;
@@ -1387,10 +1387,10 @@ CaosBox {
 			'bpf',{
 				if(play == true, {
 					switch(speed,
-						'normal',{"velocidad 'normal'".postcln;~cbox_divbpf = 1;"BPF normal speed".postln},
-						'fast',{"velocidad 'fast'".postcln;~cbox_divbpf = 0.5; "BPF normal speed".postln},
-						'slow',{"velocidad 'slow'".postcln;~cbox_divbpf = 2; "BPF normal speed".postln},
-						'slowest',{"velocidad 'slowest'".postcln;~cbox_divbpf = 4; "BPF normal speed".postln}
+						'normal',{"'normal' speed".inform;~cbox_divbpf = 1;"BPF normal speed".postln},
+						'fast',{"'fast' speed".inform;~cbox_divbpf = 0.5; "BPF normal speed".postln},
+						'slow',{"'slow' speed".inform;~cbox_divbpf = 2; "BPF normal speed".postln},
+						'slowest',{"'slowest' speed".inform;~cbox_divbpf = 4; "BPF normal speed".postln}
 					);
 					~cbox_autobpffreq=argArr1.asArray;
 					~cbox_autobpfband=argArr2.asArray;

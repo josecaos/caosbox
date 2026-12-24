@@ -9,6 +9,12 @@ A CaosInstrument knows how to sound (SynthDef or function), where it goes out
 note line advances. It does not know about the GUI or the clock: it receives
 code::trigger::, code::set::, code::release:: and code::free::.
 
+State is exposed through getters such as code::name::, code::track::,
+code::kind::, code::defName::, code::func::, code::out::, code::params::,
+code::mode::, code::retrigger::, code::noteOrder::, code::oneShot::,
+code::notes::, code::output::, code::target::, code::nodeID::, code::note::,
+code::defNames::, code::liveNote:: and code::liveVelocity::.
+
 list::
 ## code::kind:: — code::\synth:: or code::\function::.
 ## code::mode:: — code::\free:: advances with the clock; code::\trig:: advances on trigger.
@@ -16,71 +22,228 @@ list::
 ## code::oneShot:: — percussive envelopes with no live node to release.
 ::
 
+A one-shot instrument forces code::retrigger:: to true when it is created.
+
+classmethods::
+
+method:: new
+Creates a voice. Most code uses link::Classes/CaosGear:: or the
+code::percussion:: and code::synth:: shortcuts instead.
+argument:: name
+Voice name.
+argument:: track
+Track symbol.
+argument:: kind
+code::\synth:: or code::\function::. Defaults to code::\synth::.
+argument:: defName
+SynthDef name for a synth voice.
+argument:: func
+Playable function for a function voice.
+argument:: out
+Output bus.
+argument:: params
+Event of SynthDef parameters.
+argument:: notes
+Array of MIDI notes for a melodic voice.
+argument:: mode
+code::\free:: or code::\trig::. Defaults to code::\free::.
+argument:: output
+Output target, usually the server. Defaults to code::Server.default::.
+argument:: retrigger
+True to create a new voice per trigger. Defaults to false.
+argument:: noteOrder
+code::\seq:: or code::\rand::. Defaults to code::\seq::.
+argument:: oneShot
+True for self-releasing envelopes. Defaults to false.
+argument:: target
+Optional target group.
+
+method:: percussion
+Shortcut that creates a function voice without a persistent SynthDef.
+code::
+i = CaosInstrument.percussion(\kick, \kick, { SinOsc.ar(60) * 0.2 });
+::
+argument:: name
+Voice name.
+argument:: track
+Track symbol.
+argument:: func
+Playable function.
+argument:: target
+Optional target group.
+
+method:: synth
+Shortcut that creates a SynthDef voice with a note line.
+code::
+i = CaosInstrument.synth(\bass, \bass, \bajouno, 50, (amp1: 0.5), [48, 55], oneShot: true);
+::
+argument:: name
+Voice name.
+argument:: track
+Track symbol.
+argument:: defName
+SynthDef name.
+argument:: out
+Output bus.
+argument:: params
+Event of SynthDef parameters.
+argument:: notes
+Array of MIDI notes.
+argument:: mode
+code::\free:: or code::\trig::. Defaults to code::\free::.
+argument:: output
+Output target, usually the server. Defaults to code::Server.default::.
+argument:: retrigger
+True to create a new voice per trigger. Defaults to false.
+argument:: noteOrder
+code::\seq:: or code::\rand::. Defaults to code::\seq::.
+argument:: oneShot
+True for self-releasing envelopes. Defaults to false.
+argument:: target
+Optional target group.
+
 instancemethods::
 
+subsection:: Note line
+
+method:: advance
+Advances the note line in code::\free:: mode and, for legato voices, updates the
+current note on the sounding voice. It returns the instrument.
+code::
+i.advance;
+::
+
+method:: nextNote
+Returns the next note from the note stream, or the current note when there is
+no stream.
+code::
+i.nextNote;
+::
+
+method:: notes
+Getter/setter for the note line. Assigning an array replaces the line, rebuilds
+its stream using code::noteOrder:: and resets the current note.
+code::
+i.notes = [48, 52, 55];
+::
+argument:: array
+Array of MIDI notes, or nil to remove the line.
+
+method:: setDefSequence
+Sets a sequence of SynthDef names, used for chord variants. The order is
+code::\seq:: or code::\rand::.
+code::
+i.setDefSequence([\acordesuno_M, \acordesuno_m], \seq);
+::
+argument:: names
+Array of SynthDef names.
+argument:: order
+code::\seq:: or code::\rand::. Defaults to code::\seq::.
+
+subsection:: Playback and lifecycle
+
 method:: trigger
+Triggers the current function or SynthDef voice.
+code::
+i.trigger;
+::
+
 method:: retriggerCurrent
 Repeats the current note and SynthDef with a new voice, without advancing the
-note or the chord sequence. It is what the step repeater uses internally.
+note or the chord sequence. It is used by the step repeater.
+code::
+i.retriggerCurrent;
+::
+
 method:: noteOn
 method:: noteOff
 method:: isHeld
 Play a note from a MIDI keyboard on the same voice. code::noteOn(note,
-velocity):: sets code::note::, triggers a voice and scales the code::amp::
-arguments by the velocity for that note only. code::noteOff(note):: clears
-code::liveNote:: when it is the held key; one-shot voices keep their envelope
-tail, gated voices receive gate 0. The sequence is not frozen: the next
+velocity):: sets the note, triggers a voice and scales the code::amp::
+arguments by velocity for that note only. code::noteOff(note):: clears
+code::liveNote:: when it is the held key; one-shot voices keep their tail,
+while gated voices receive gate 0. The sequence is not frozen: the next
 code::advance:: returns to the note line.
 code::
 i.noteOn(60, 100);
 i.noteOff(60);
-i.isHeld; // false
+i.isHeld;
 ::
+argument:: noteNumber
+MIDI note number, 0 to 127.
+argument:: velocity
+MIDI velocity, 1 to 127. Defaults to 100.
+
 method:: set
-method:: out
+Updates the SynthDef parameter Event. For a running gated voice the new pairs
+are sent as code::/n_set::; for a one-shot voice they apply on the next trigger.
 code::
-i = CaosGear.new.bass(50);
-i.out_(\master);
 i.set(\cutf, 1200);
-i.trigger;
+::
+argument:: ... args
+Key/value pairs.
+
+method:: out
+Getter/setter for the stored output bus. Assigning a value changes the bus and
+returns the instrument.
+code::
+i.out = \master;
+::
+argument:: value
+Bus name, index or Bus.
+
+method:: release
+Releases a gated voice by sending gate 0. One-shot voices simply forget their
+node.
+code::
 i.release;
 ::
+
+method:: free
+Frees a gated voice with code::/n_free::. One-shot voices simply forget their
+node.
+code::
+i.free;
+::
+
+method:: isPlaying
+Returns true while a node is assigned to the instrument.
 
 method:: updateTimbre
 Changes the SynthDef variant of a melodic instrument without creating a new
 instrument. The current voice is released; notes, params, route, mode,
 retrigger and oneShot are preserved. The next trigger uses the new variant.
 A manual chord change also stops any automatic chord sequence; re-declare the
-instrument with code::chordsArray::/code::seqType:: to start a new sequence.
+instrument with code::chordsArray:: or code::seqType:: to start a new sequence.
 
 Named arguments:
 list::
-## code::waveform::: for code::pad:: only. Must be one of
-   code::CaosGear.waveforms::.
+## code::waveform::: for code::pad:: only. Must be one of code::CaosGear.waveforms::.
 ## code::chord::: for code::chords:: or code::chords2:: only. Must be one of
-   code::CaosGear.validChords(\chords):: or
-   code::CaosGear.validChords(\chords2)::.
+   code::CaosGear.validChords(\chords):: or code::CaosGear.validChords(\chords2)::.
 ## first positional argument: any SynthDef name, for advanced use.
 ::
 
 code::
 g = CaosGear.new;
-
 p = g.pad(waveform: 'sin');
 p.updateTimbre(waveform: 'tri');
-
 c = g.chords(chordsArray: #['m']);
 c.updateTimbre(chord: 'M7');
-
 c2 = g.chords2(chordsArray: #['M']);
 c2.updateTimbre(chord: 'M9');
-
-// escape hatch: use a loaded SynthDef directly
 p.updateTimbre(\ambuno_pulse);
 ::
+argument:: newDefName
+Optional SynthDef name override for advanced use.
+argument:: waveform
+New waveform for a pad voice.
+argument:: chord
+New chord for a chords or chords2 voice.
 
-note:: An invalid waveform or chord leaves the current timbre unchanged and posts
-a warning. code::set(\chord, ...):: still does not change the SynthDef; use
+note::
+An invalid waveform or chord leaves the current timbre unchanged and posts a
+warning. code::set(\chord, ...):: still does not change the SynthDef; use
 code::updateTimbre:: for that.
 
 With code::pad:: and code::waveform: 'pulse'::, code::iphase:: is used as the

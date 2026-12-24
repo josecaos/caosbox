@@ -4,21 +4,123 @@ categories:: CaosBox
 related:: Classes/CaosBox, Classes/CaosBoxGUI
 
 description::
-A single owner of the server. Instruments request their output by name
-(code::\master::, code::\reverb::, code::\delay::, code::\pitch::, code::\lpf::,
-code::\hpf::, code::\bpf::, code::\grains::) and the engine resolves it to a bus
-index.
+A single owner of the server, the named audio buses and the execution groups.
+Instruments request their output by name (code::\master::, code::\reverb::,
+code::\delay::, code::\pitch::, code::\lpf::, code::\hpf::, code::\bpf::,
+code::\grains::) and the engine resolves it to a bus index. A number or a
+link::Classes/Bus:: also works for compatibility.
+
+The default bus layout starts at bus 50 and uses stereo buses for the master,
+reverb, delay, pitch, lpf, hpf, bpf and grains. Execution groups are created in
+the order instruments, fx, master.
+
+State getters are code::server::, code::output::, code::buses::, code::busNames::,
+code::groups::, code::startBus::, code::memSize:: and code::maxNodes::. The last
+two are writable before code::boot::.
+
+classmethods::
+
+method:: new
+Creates an engine for a server.
+code::
+e = CaosEngine.new(Server.local);
+::
+argument:: server
+Server to own. Defaults to code::Server.default::.
+argument:: output
+Target used for node/group messages. Defaults to the server.
+argument:: startBus
+First bus index of the layout. Defaults to 50.
+
+method:: layout
+The class-level bus layout array of name/channel-count pairs.
+
+method:: defaultRoot
+Default server group used when no named groups have been created (1).
 
 instancemethods::
 
+subsection:: Buses
+
+method:: makeBuses
+Creates the named stereo buses from the class layout. Called during
+initialization.
+
 method:: bus
-method:: busIndex
-method:: busName
-method:: nameFor
-method:: resolveOut
+Returns the link::Classes/Bus:: for a named bus. Throws an error for an unknown
+name.
 code::
-e = CaosEngine.new(Server.local);
-e.busIndex(\reverb);   // 52
-e.nameFor(52);         // \reverb
-e.resolveOut(\delay);  // 54
+e.bus(\reverb);
+::
+argument:: name
+Bus name.
+
+method:: busIndex
+Returns the index of a named bus. Throws an error for an unknown name.
+code::
+e.busIndex(\reverb);
+::
+argument:: name
+Bus name.
+
+method:: nameFor
+Returns the bus name for an index, or nil when the index is not part of the
+engine layout.
+code::
+e.nameFor(52);
+::
+argument:: index
+Bus index.
+
+method:: resolveOut
+Resolves a bus name, bus index or link::Classes/Bus:: to a bus index.
+code::
+e.resolveOut(\delay);
+e.resolveOut(54);
+::
+argument:: out
+Bus name, Bus or number.
+
+subsection:: Groups
+
+method:: makeGroups
+Creates the instrument, FX and master groups in execution order. Existing
+groups are freed first.
+code::
+e.makeGroups;
+::
+
+method:: groupID
+Returns the node ID of a named group, or code::defaultRoot:: when the groups
+have not been created.
+code::
+e.groupID(\instruments);
+::
+argument:: name
+Group name: code::\instruments::, code::\fx:: or code::\master::.
+
+method:: freeGroups
+Frees all named groups and clears the group map.
+code::
+e.freeGroups;
+::
+
+subsection:: Server lifecycle
+
+method:: boot
+Applies code::memSize:: and code::maxNodes:: to the server options, waits for
+boot, creates the groups and calls the ready callback.
+code::
+e.boot({ |engine| engine.isReady });
+::
+argument:: onReady
+Function called with the engine after the server and groups are ready.
+
+method:: isReady
+Returns true when the server is running and the groups exist.
+
+method:: free
+Frees the named groups.
+code::
+e.free;
 ::

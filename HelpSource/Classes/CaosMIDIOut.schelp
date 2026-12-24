@@ -6,6 +6,8 @@ related:: Classes/CaosMIDI, Classes/MIDIOut
 description::
 Wraps a link::Classes/MIDIOut:: backend, fixes its channel and validates MIDI
 ranges. The backend is injectable, so the class can be tested without hardware.
+The backend, channel and endpoint are available through code::output::,
+code::channel:: and code::endpoint::.
 
 classmethods::
 
@@ -34,9 +36,19 @@ Sends pitch bend in 0..16383.
 method:: allNotesOff
 Sends CC 123 (all notes off) on the wrapper channel.
 
+method:: midiClock
+Sends a MIDI clock tick on this output.
+
+method:: start
+method:: stop
+method:: continue
+Send the corresponding system real-time transport message on this output.
+
 method:: connect
 method:: disconnect
 Linux only. Creates or removes the ALSA/JACK connection from the SuperCollider
 output port to a destination index. code::CaosMIDI.out:: does this
 automatically on Linux.
+argument:: device
+Destination or source index. Defaults to 0.
 

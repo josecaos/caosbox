@@ -4,90 +4,620 @@ categories:: CaosBox
 related:: Classes/CaosBox, Classes/CaosInstrument, Classes/CaosTrack
 
 description::
-CaosGear builds voices and registers them on the corresponding track. Each method
-returns a link::Classes/CaosInstrument::; the track it plays on is chosen with
-code::toTrack:: or with the instrument name.
+CaosGear builds voices and registers them on the corresponding track. Each
+instrument method returns a link::Classes/CaosInstrument::. Percussive
+instruments store the sound function on each step (snapshot); melodic
+instruments store only the gate and resolve the current voice and note when the
+step fires (live).
 
-Percussive instruments store the function on each step (snapshot). Melodic
-instruments store only the gate and resolve the voice when the step fires (live).
+All instrument methods are called with keyword arguments. The CaosPercLib
+classes are the synthesis source, and since v2.9.2 their CaosBox defaults are
+level-calibrated around -3 dBFS peak while preserving the amp ratios.
+
+CPL envelopes are one-shot. code::retrigger:: is accepted for compatibility,
+but one-shot voices always retrigger on each step.
 
 classmethods::
 
-subsection:: Variant registry
+subsection:: Creation and variants
+
+method:: new
+Creates an empty gear object. The object registers each newly built instrument
+in code::~cbox_instruments:: and on its track.
+code::
+g = CaosGear.new;
+::
 
 method:: waveforms
 List of valid waveform symbols for code::pad:::
-code::[sin, tri, pulse]::
+code::[\sin, \tri, \pulse]::
 
 method:: chordVariants
 Dictionary of valid chord sets, keyed by instrument family:
 code::\chords:: and code::\chords2::.
 
 method:: validChords
-Returns the chord list for one family.
+Returns the chord list for one family. code::\chords:: contains the basic and
+dominant chord set; code::\chords2:: contains the guitar set with the added ninth
+and minor ninth variants.
 code::
-CaosGear.waveforms;                    // [ sin, tri, pulse ]
-CaosGear.validChords(\chords);         // M, m, M7, ...
-CaosGear.validChords(\chords2);        // M, m, M9, M9m, ...
-CaosGear.chordVariants[\chords2];      // same list
+CaosGear.validChords(\chords);
+CaosGear.validChords(\chords2);
+CaosGear.chordVariants[\chords2];
 ::
+argument:: family
+code::\chords:: or code::\chords2::. Defaults to code::\chords::.
 
 method:: waveformDef
-method:: chordDef
-Map a validated symbol to its SynthDef name.
+Maps a waveform symbol to its SynthDef name.
 code::
-CaosGear.waveformDef('tri');           // \ambuno_tri
-CaosGear.chordDef('M7', \chords);      // \acordesuno_M7
-CaosGear.chordDef('M9', \chords2);     // \acordesdos_M9
+CaosGear.waveformDef('tri');
 ::
+argument:: wave
+code::\sin::, code::\tri:: or code::\pulse::. Defaults to code::\sin::.
+
+method:: chordDef
+Maps a chord symbol and family to its SynthDef name.
+code::
+CaosGear.chordDef('M7', \chords);
+CaosGear.chordDef('M9', \chords2);
+::
+argument:: chord
+A chord symbol from the instrument family.
+argument:: family
+code::\chords:: or code::\chords2::. Defaults to code::\chords::.
+
+method:: padPulseWidth
+Returns the pulse width used for the code::pulse:: pad variant. A value of 0
+is replaced by 0.25 so the pulse does not collapse to a silent waveform.
+code::
+CaosGear.padPulseWidth(0);
+CaosGear.padPulseWidth(0.1);
+::
+argument:: value
+Requested pulse width. Defaults to 0.
+
+method:: customOn
+Sets the legacy code::~cbox_custom:: flag used while
+code::CB/CaosBox-synths.scd:: is loaded. It does not create a custom voice by
+itself; use the code::*Custom:: instance methods for custom percussion voices.
+For compatibility, code::bassCustom:: does not support user UGen functions yet.
+code::
+CaosGear.customOn(false);
+::
+argument:: on
+Boolean flag. Defaults to false.
 
 instancemethods::
+
+subsection:: Shared instrument arguments
+
+The instrument methods share the following argument conventions.
+
+list::
+## code::out:: — output bus: a named bus, a bus index or a link::Classes/Bus::. Defaults to 50 unless noted.
+## code::att::, code::rel:: — attack and release times in seconds.
+## code::gate:: — gate value. The sequencer sends 1 on each trigger; most methods default to 1, code::pad:: defaults to 0.
+## code::pan:: — stereo position from -1 to 1.
+## code::amp:: — single amplitude argument used by code::pad::, code::chords:: and code::chords2::.
+## code::amp1::, code::amp2:: — independent amplitude pair for two-oscillator instruments. code::kick2:: calls its first amplitude code::amp:: and its second one code::amp2::.
+## code::seqType:: — code::'seq':: or code::'rand':: for the note line and the chord sequence.
+## code::semitoneArray:: — MIDI note list used as the note line.
+## code::retrigger:: — accepted for compatibility. CPL voices are one-shot, so they retrigger on each trigger.
+::
+
+subsection:: Note helper
+
+method:: melody
+Transposes an array of scale degrees by an index and returns the resulting
+MIDI note array. It does not validate the scale.
+code::
+g = CaosGear.new;
+g.melody([0, 3, 7, 11], 60);
+::
+argument:: scaleArray
+Array of degrees. Defaults to code::#[0, 3, 7, 11]::.
+argument:: index
+Transposition index in semitones. Defaults to 60.
 
 subsection:: Percussion
 
 method:: kick
-method:: snare
-method:: hihats
-method:: kick2
-method:: snare2
-method:: hihats2
-code::
-k = CaosGear.new;
-k.kick(out: \master);
-::
-
-subsection:: Melodic
-
-method:: bass
-method:: bass2
-method:: pad
-method:: pad2
-method:: chords
-method:: chords2
-method:: lineIn
-method:: updateTimbre
-
+Creates a CaosKick voice on the code::\kick:: track. The default amplitude pair
+is already calibrated; the method uses CaosBox's default modulation values.
 code::
 g = CaosGear.new;
-g.bass(out: \reverb, semitoneArray: [48, 50, 52, 55]);
-g.pad(waveform: 'tri');
-
-// one chord: fixed timbre
-g.chords(chordsArray: #['m']);
-
-// several chords: sequence or random per trigger
-g.chords(chordsArray: #['m', 'M7'], seqType: 'seq');
-g.chords2(chordsArray: #['M', 'M9'], seqType: 'rand');
+k = g.kick(out: \master);
+k.toTrack([0, 4, 8, 12]);
 ::
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.25.
+argument:: modFreq
+Pulse modulator frequency. Defaults to 2.
+argument:: modbw
+Pulse modulator width. Defaults to 0.25.
+argument:: freq1
+First modulation frequency value. Defaults to 60.
+argument:: freq2
+Second modulation frequency value. Defaults to 52.
+argument:: lowcutfreq
+High-pass filter cutoff in Hz. Defaults to 45.
+argument:: gate
+Gate value. Defaults to 1.
+argument:: amp1
+First oscillator amplitude. Defaults to 1.204.
+argument:: amp2
+Second oscillator amplitude. Defaults to 0.301.
+argument:: pan
+Stereo position. Defaults to 0.
 
-note:: code::waveform:: chooses the pad SynthDef variant when the instrument is
-created. code::chordsArray:: is a chord sequence: one element keeps a fixed
-chord, several elements advance (code::seqType: 'seq'::) or are chosen at random
-(code::seqType: 'rand'::) on each trigger. Both the note line and the chord
-sequence use code::seqType::. To override the current chord manually, use
-link::Classes/CaosInstrument#-updateTimbre::. code::set(\chord, ...):: does not
-change the SynthDef.
+method:: kickCustom
+Creates a custom kick voice from a user supplied UGen function. The function is
+wrapped by CaosKick's customSignal envelope. A non-nil function is required.
+code::
+g = CaosGear.new;
+g.kickCustom({ SinOsc.ar(55) * 0.4 });
 ::
+argument:: ugenFunc
+A zero-argument UGen function used as the signal. Required.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.25.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: kick2
+Creates a CaosKick2 voice on the code::\kick2:: track. The first oscillator is
+the main sin oscillator and the second oscillator is mixed by code::amp2::, with
+a separate code::bw:: pulse width.
+code::
+g = CaosGear.new;
+g.kick2(amp2: 0.5);
+::
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.5.
+argument:: modFreq
+Pulse modulator frequency. Defaults to 2.
+argument:: modbw
+Pulse modulator width. Defaults to 0.5.
+argument:: bw
+Pulse width of the main oscillator. Defaults to 0.2.
+argument:: freq1
+First modulation frequency value. Defaults to 60.
+argument:: freq2
+Second modulation frequency value. Defaults to 64.
+argument:: lowcutfreq
+High-pass filter cutoff in Hz. Defaults to 45.
+argument:: gate
+Gate value. Defaults to 1.
+argument:: amp
+Main oscillator amplitude. Defaults to 0.197.
+argument:: pan
+Stereo position. Defaults to 0.
+argument:: amp2
+Secondary oscillator amplitude. Defaults to 0.985.
+
+method:: kick2Custom
+Creates a custom kick2 voice from a user supplied UGen function.
+argument:: ugenFunc
+A zero-argument UGen function used as the signal. Required.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.2.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: snare
+Creates a CaosSnare voice on the code::\snare:: track.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.25.
+argument:: highcutfreq
+High-pass filter cutoff in Hz. Defaults to 360.
+argument:: rq
+Filter resonance. Defaults to 0.25.
+argument:: gate
+Gate value. Defaults to 1.
+argument:: amp1
+Body amplitude. Defaults to 0.358.
+argument:: amp2
+Noise amplitude. Defaults to 0.102.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: snareCustom
+Creates a custom snare voice from a user supplied UGen function. A non-nil
+function is required.
+argument:: ugenFunc
+A zero-argument UGen function used as the signal. Required.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.25.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: snare2
+Creates a CaosSnare2 voice on the code::\snare2:: track. The code::balance::
+argument crossfades between the air-noise layer and the wooden resonator layer.
+code::
+g = CaosGear.new;
+g.snare2(balance: 0.25);
+::
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.25.
+argument:: iphase
+Pulse phase for the tone layer. Defaults to 0.03.
+argument:: bw
+Pulse width for the tone layer. Defaults to 0.5.
+argument:: highcutfreq
+High-pass filter cutoff in Hz. Defaults to 360.
+argument:: rq
+Filter resonance. Defaults to 0.25.
+argument:: gate
+Gate value. Defaults to 1.
+argument:: amp1
+Tone amplitude. Defaults to 0.657.
+argument:: amp2
+Noise and resonator amplitude. Defaults to 0.469.
+argument:: pan
+Stereo position. Defaults to 0.
+argument:: balance
+Noise-to-wood balance, 0 (air noise) to 1 (wood resonator). Defaults to 0.6.
+
+method:: snare2Custom
+Creates a custom snare2 voice from a user supplied UGen function.
+argument:: ugenFunc
+A zero-argument UGen function used as the signal. Required.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.25.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: hihats
+Creates a CaosHats voice on the code::\hihats:: track.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.1.
+argument:: highcutfreq
+High-pass filter cutoff in Hz. Defaults to 8330.
+argument:: rq
+Filter resonance. Defaults to 0.15.
+argument:: gate
+Gate value. Defaults to 1.
+argument:: amp1
+White-noise layer amplitude. Defaults to 1.
+argument:: amp2
+Gray-noise layer amplitude. Defaults to 1.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: hihatsCustom
+Creates a custom hi-hat voice from a user supplied UGen function.
+argument:: ugenFunc
+A zero-argument UGen function used as the signal. Required.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.25.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: hihats2
+Creates a CaosHats2 voice on the code::\hihats2:: track.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.1.
+argument:: highcutfreq
+High-pass filter cutoff in Hz. Defaults to 12330.
+argument:: rq
+Filter resonance. Defaults to 0.5.
+argument:: gate
+Gate value. Defaults to 1.
+argument:: amp1
+First noise layer amplitude. Defaults to 5.
+argument:: amp2
+Second noise layer amplitude. Defaults to 5.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: hihats2Custom
+Creates a custom hi-hat voice from a user supplied UGen function.
+argument:: ugenFunc
+A zero-argument UGen function used as the signal. Required.
+argument:: out
+Output bus. Defaults to 50.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.25.
+argument:: pan
+Stereo position. Defaults to 0.
+
+subsection:: Melodic instruments
+
+method:: bass
+Creates a CaosBass voice on the code::\bass:: track. The filter sweeps from
+code::filtMinFreq:: to code::filtMaxFreq:: over code::filtTime:: seconds.
+argument:: out
+Output bus. Defaults to 50.
+argument:: semitoneArray
+MIDI note sequence. Defaults to code::#[48, 50, 52, 53, 55, 57, 59, 60]::.
+argument:: seqType
+Note order: code::'seq':: or code::'rand'::. Defaults to code::'seq'::.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.5.
+argument:: filtMinFreq
+Filter-sweep start frequency in Hz. Defaults to 45.
+argument:: filtMaxFreq
+Filter-sweep end frequency in Hz. Defaults to 12420.
+argument:: filtTime
+Filter sweep duration in seconds. Defaults to 0.125.
+argument:: rq
+Filter resonance. Defaults to 0.25.
+argument:: iphase
+Initial phase of the saw layer. Defaults to 0.5.
+argument:: amp1
+Sin-oscillator amplitude. Defaults to 0.844.
+argument:: amp2
+Saw-oscillator amplitude. Defaults to 0.844.
+argument:: pan
+Stereo position. Defaults to 0.
+argument:: retrigger
+Retrigger flag. Defaults to true.
+
+method:: bassCustom
+Legacy entry point. Custom UGen-function bass voices are not supported yet:
+the method posts a warning and builds a normal link::Classes/CaosGear#-bass::
+voice with the default bass filter and amplitudes.
+argument:: ugenFunc
+Ignored; accepted for API compatibility.
+argument:: out
+Output bus. Defaults to 50.
+argument:: semitoneArray
+MIDI note sequence.
+argument:: seqType
+Note order. Defaults to code::'seq'::.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.5.
+argument:: pan
+Stereo position. Defaults to 0.
+
+method:: bass2
+Creates a CaosBass2 voice on the code::\bass2:: track. The filter restarts at
+code::filtTrig:: Hz and sweeps from code::filtMinFreq:: to code::filtMaxFreq::
+over code::filtTime:: seconds. The two oscillators are a triangle wave and a
+pulse wave.
+argument:: out
+Output bus. Defaults to 50.
+argument:: semitoneArray
+MIDI note sequence. Defaults to code::#[48, 50, 52, 53, 55, 57, 59, 60]::.
+argument:: seqType
+Note order: code::'seq':: or code::'rand'::. Defaults to code::'seq'::.
+argument:: att
+Attack time in seconds. Defaults to 0.01.
+argument:: rel
+Release time in seconds. Defaults to 0.5.
+argument:: filtTrig
+Filter restart rate in Hz. Defaults to 4.
+argument:: filtMinFreq
+Filter-sweep start frequency in Hz. Defaults to 45.
+argument:: filtMaxFreq
+Filter-sweep end frequency in Hz. Defaults to 12420.
+argument:: filtTime
+Filter sweep duration in seconds. Defaults to 0.25.
+argument:: rq
+Filter resonance. Defaults to 0.5.
+argument:: bw
+Pulse width of the pulse layer. Defaults to 0.5.
+argument:: iphase
+Initial phase of the pulse layer. Defaults to 0.5.
+argument:: amp1
+Triangle amplitude. Defaults to 5.105.
+argument:: amp2
+Pulse amplitude. Defaults to 5.105.
+argument:: pan
+Stereo position. Defaults to 0.
+argument:: retrigger
+Retrigger flag. Defaults to true.
+
+method:: pad
+Creates a CaosPad voice on the code::\amb:: track. code::waveform:: chooses
+the oscillator, code::iphase:: is its phase, and code::harm:: adds harmonic
+layers. For the pulse waveform, code::iphase:: acts as pulse width; 0 is mapped
+to 0.25 by the pad pulse-width helper.
+code::
+g = CaosGear.new;
+p = g.pad(waveform: \tri, harm: 2);
+p.toTrack([0, 8, 16, 24]);
+::
+argument:: out
+Output bus. Defaults to 50.
+argument:: semitoneArray
+MIDI note sequence. Defaults to code::#[48, 50, 52, 53, 55, 57, 59, 60]::.
+argument:: seqType
+Note order: code::'seq':: or code::'rand'::. Defaults to code::'seq'::.
+argument:: waveform
+Oscillator waveform: code::\sin::, code::\tri:: or code::\pulse::. Defaults to code::\sin::.
+argument:: att
+Attack time in seconds. Defaults to 0.25.
+argument:: rel
+Release time in seconds. Defaults to 1.
+argument:: semi
+Semitone offset of the second oscillator. Defaults to 0.
+argument:: iphase
+Oscillator phase, or pulse width for the pulse waveform. Defaults to 0.
+argument:: cutf
+Low-pass filter cutoff in Hz. Defaults to 8920.
+argument:: rq
+Filter resonance. Defaults to 0.85.
+argument:: gate
+Gate value. Defaults to 0; the sequencer opens it on trigger.
+argument:: amp
+Amplitude. Defaults to 1.01.
+argument:: pan
+Stereo position. Defaults to 0.
+argument:: retrigger
+Retrigger flag. Defaults to false.
+argument:: harm
+Number of added harmonic layers, 0 to 4. Defaults to 0.
+
+method:: pad2
+Creates a CaosPad2 voice on the code::\amb2:: track. code::mix:: crossfades
+between the clean Blip branch (0) and the nested Blip branch (1).
+code::
+g = CaosGear.new;
+p = g.pad2(fm: 0.125, harm: 4, mix: 0.5);
+::
+argument:: out
+Output bus. Defaults to 50.
+argument:: semitoneArray
+MIDI note sequence. Defaults to code::#[48, 50, 52, 53, 55, 57, 59, 60]::.
+argument:: seqType
+Note order: code::'seq':: or code::'rand'::. Defaults to code::'seq'::.
+argument:: att
+Attack time in seconds. Defaults to 0.25.
+argument:: rel
+Release time in seconds. Defaults to 1.
+argument:: maxNote
+Upper note used by the internal Pulse modulator. Defaults to 60.
+argument:: fm
+Modulation rate in Hz for the internal Pulse LFO. Defaults to 0.125.
+argument:: harm
+Harmonic count passed to Blip. Defaults to 1.
+argument:: amp1
+Sin-oscillator amplitude. Defaults to 1.015.
+argument:: amp2
+Blip amplitude. Defaults to 1.015.
+argument:: pan
+Stereo position. Defaults to 0.
+argument:: retrigger
+Retrigger flag. Defaults to false.
+argument:: mix
+Crossfade from clean Blip (0) to nested Blip (1). Defaults to 1.
+
+method:: chords
+Creates a CaosChords voice on the code::\chords:: track. code::chordsArray::
+is a chord sequence: one element keeps a fixed chord; several elements advance
+with code::seqType::. code::chords:: has no code::swipe:: arguments.
+argument:: out
+Output bus. Defaults to 50.
+argument:: semitoneArray
+MIDI note sequence. Defaults to code::#[48, 50, 52, 53, 55, 57, 59]::.
+argument:: seqType
+Note and chord order: code::'seq':: or code::'rand'::. Defaults to code::'seq'::.
+argument:: chordsArray
+Chord sequence from code::CaosGear.validChords(\chords)::. Defaults to
+code::#['Mmaj7', 'M', 'm']::.
+argument:: att
+Attack time in seconds. Defaults to 0.05.
+argument:: rel
+Release time in seconds. Defaults to 1.
+argument:: iphase
+Pulse phase. Defaults to 0.025.
+argument:: width
+Pulse width. Defaults to 0.1.
+argument:: cutf
+Low-pass filter cutoff in Hz. Defaults to 1200.
+argument:: rq
+Filter resonance. Defaults to 0.5.
+argument:: pan
+Stereo position. Defaults to 0.
+argument:: amp
+Amplitude. Defaults to 1.
+argument:: retrigger
+Retrigger flag. Defaults to true.
+
+method:: chords2
+Creates a CaosGuitChords voice on the code::\chords2:: track.
+code::swipe:: delays the chord voices to emulate a pick stroke and
+code::swipeDir:: chooses the direction: 1 ascending, -1 descending.
+code::
+g = CaosGear.new;
+c = g.chords2(chordsArray: #['m', 'M7'], swipe: 0.03, swipeDir: -1);
+::
+argument:: out
+Output bus. Defaults to code::#[50]::.
+argument:: semitoneArray
+MIDI note sequence. Defaults to code::#[0, 2, 4, 5, 7, 9, 11]::.
+argument:: seqType
+Note and chord order: code::'seq':: or code::'rand'::. Defaults to code::'seq'::.
+argument:: chordsArray
+Chord sequence from code::CaosGear.validChords(\chords2)::. Defaults to
+code::#['Mmaj7']::.
+argument:: att
+Attack time in seconds. Defaults to 0.05.
+argument:: rel
+Release time in seconds. Defaults to 1.
+argument:: cutf
+Low-pass filter cutoff in Hz. Defaults to 1200.
+argument:: rq
+Filter resonance. Defaults to 0.5.
+argument:: pan
+Stereo position. Defaults to 0.
+argument:: amp
+Amplitude. Defaults to 1.272.
+argument:: retrigger
+Retrigger flag. Defaults to true.
+argument:: swipe
+Time in seconds between consecutive string voices. 0 disables the swipe. Defaults to 0.
+argument:: swipeDir
+Swipe direction: 1 ascending, -1 descending. Defaults to 1.
+
+method:: lineIn
+Creates a live input voice on the code::\in:: track using the CaosBox input
+SynthDef. The source channel is selected by code::inchan::.
+argument:: out
+Output bus. Defaults to 50.
+argument:: inchan
+Input channel index. Defaults to 0.
+argument:: att
+Attack time in seconds. Defaults to 0.05.
+argument:: rel
+Release time in seconds. Defaults to 0.5.
+argument:: retrigger
+Retrigger flag. Defaults to true.
+
+subsection:: Timbre, routing and registration
 
 method:: updateTimbre
 Shortcut for the last instrument built. It is equivalent to calling
@@ -96,23 +626,39 @@ code::chords2::. The receiver stays a code::CaosGear::, so it can still be used
 to build or query.
 code::
 g = CaosGear.new;
-p = g.pad(waveform: 'sin');
-g.updateTimbre(waveform: 'tri'); // updates p, returns g
+p = g.pad(waveform: \sin);
+g.updateTimbre(waveform: \tri);
 
 c = g.chords(chordsArray: #['m']);
 g.updateTimbre(chord: 'M7');
 ::
-
-note:: In code::pad::, the code::pulse:: variant reuses code::iphase:: as the
-pulse width: SuperCollider's code::Pulse:: has no phase argument. A value of 0
-leaves a flat, silent wave, so CaosBox changes it to 0.25. To choose another
-width, pass for example code::iphase: 0.1::. ::
-
-subsection:: Track routing
+argument:: newDefName
+Optional explicit SynthDef name for advanced use.
+argument:: waveform
+New waveform for a pad voice.
+argument:: chord
+New chord for a chords or chords2 voice.
 
 method:: toTrack
-method:: offTrack
+Adds steps to the instrument's track. With code::overrideSteps: true:: the
+existing pattern is replaced; otherwise the passed indices are added. Returns a
+status string.
 code::
+g = CaosGear.new;
+k = g.kick();
 k.toTrack([0, 4, 8, 12]);
-k.offTrack;
 ::
+argument:: steps
+Array of step indices. Defaults to 0.
+argument:: overrideSteps
+Replace the current pattern when true. Defaults to false.
+
+method:: offTrack
+Removes steps from the instrument's track. Without code::steps:: the entire
+track is cleared. Returns a status string.
+code::
+k.offTrack;
+k.offTrack([0, 4]);
+::
+argument:: steps
+Optional array of step indices to clear.

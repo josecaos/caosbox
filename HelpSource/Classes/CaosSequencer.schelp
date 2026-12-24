@@ -6,34 +6,143 @@ related:: Classes/CaosTrack, Classes/CaosBox
 description::
 The sequencer owns the 0..size-1 index, the step duration in beats, the BPM and
 the random-time mode. The GUI and the API talk to it; tracks receive only their
-step.
+step. CaosBox creates the sequencer during startup; direct construction is
+mainly useful for tests.
+
+Read-only state is available through code::size::, code::index::,
+code::stepDur::, code::bpm::, code::randomTime::, code::randtimes::,
+code::running::, code::paused::, code::prepared:: and code::tdef::. The callback
+slots are code::onTempoChange:: and code::onLoop::.
+
+classmethods::
+
+subsection:: Defaults
+
+method:: defaultSize
+Default number of steps, 32.
+
+method:: defaultBpm
+Default tempo, 126 BPM.
+
+method:: defaultStepDur
+Default step duration, 0.25 beats.
+
+method:: defaultRandTimes
+Default BPM choices for random timing: code::[47, 62, 94, 141, 188]::.
+
+method:: new
+Creates a sequencer. In normal use CaosBox creates it during startup.
+code::
+s = CaosSequencer.new({ |i| i }, nil, 32, 126, 0.25);
+::
+argument:: step
+Function called with the current step index on each tick.
+argument:: prepare
+Optional function called once before the first start, receiving the sequencer.
+argument:: size
+Number of steps. Defaults to 32.
+argument:: bpm
+Tempo in BPM. Defaults to 126.
+argument:: stepDur
+Step duration in beats. Defaults to 0.25.
+argument:: randtimes
+Array of BPM choices for random timing. Defaults to code::defaultRandTimes::.
+argument:: tdefName
+Name of the internal Tdef. Defaults to code::\secuencias::.
 
 instancemethods::
 
+subsection:: Transport and state
+
 method:: play
+Starts or resumes the sequencer. A fresh start begins at step 0; resuming after a
+pause keeps the paused step.
+code::
+s.play;
+::
+
 method:: pause
+Pauses the sequencer and keeps the current step. code::play:: resumes from there.
+code::
+s.pause;
+::
+
 method:: stop
-code::play:: starts or resumes; code::pause:: keeps the step; code::stop:: returns
-to 0.
+Stops the sequencer and returns to step 0 for the next start.
+code::
+s.stop;
+::
+
+method:: prepare
+Calls the prepare function once and records that it was called.
+code::
+s.prepare;
+::
+
+method:: isPlaying
+Returns true while the internal Tdef is playing.
+
+method:: isRunning
+Returns true while the sequencer is between code::play:: and
+code::pause::/code::stop::.
+
+method:: jumpTo
+Moves the sequencer to a step index, wrapping around the loop size.
+code::
+s.jumpTo(12);
+::
+argument:: newIndex
+Step index.
+
+method:: nextIndex
+Returns the next step index, wrapping at code::size::.
+
+method:: externalClock
+Getter/setter for external clock mode. When true, the sequencer does not write
+code::TempoClock.tempo::; the external sync owns the tempo. Random timing is
+ignored while the flag is on.
+
+subsection:: Timing
 
 method:: bpm
-method:: stepDur
-method:: randomTime
-method:: externalClock
+Getter/setter for the tempo in BPM. Assigning a value applies it to the clock
+(unless external clock mode is on) and to code::onTempoChange::.
 code::
-s = CaosSequencer.new(step: {|i| i.postln }, size: 32);
 s.bpm = 126;
-s.stepDur = 0.25;
-s.randomTime = true;
-s.externalClock = true; // the tempo comes from a slave clock
 ::
-With code::externalClock:: true, code::bpm:: and code::onTempoChange:: keep
-working, but the sequencer does not write code::TempoClock.tempo::. The slave
-sync owns the tempo; code::randomTime:: is ignored while the flag is on.
+argument:: val
+Tempo in BPM.
+
+method:: stepDur
+Getter/setter for the step duration in beats.
+code::
+s.stepDur = 0.25;
+::
+argument:: val
+Step duration in beats.
+
+method:: randomTime
+Getter/setter for random timing. Assigning true enables it; assigning false
+restores the main BPM.
+code::
+s.randomTime = true;
+::
+argument:: bool
+True to enable random timing.
+
+method:: randtimes
+Getter/setter for the array of BPM choices used by random timing.
+code::
+s.randtimes = [60, 90, 120, 150];
+::
+argument:: array
+Array of BPM values.
+
+subsection:: Callbacks
 
 method:: onTempoChange
-Callback code::{|bpm| ... }:: when the effective tempo changes, including the value
-chosen in random time.
+Callback code::{|bpm| ... }:: when the effective tempo changes, including the
+value chosen in random time.
 
 method:: onLoop
 Callback code::{|sequencer| ... }:: after the last step of a full loop, when the

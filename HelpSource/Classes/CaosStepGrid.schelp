@@ -5,8 +5,8 @@ related:: Classes/CaosTrack, Classes/CaosBoxGUI
 
 description::
 A view for one track: it draws 32 rounded cells, gaps every 4 steps and the
-playhead column. Dragging paints or clears; it does not store the pattern, that is
-the job of link::Classes/CaosTrack::.
+playhead column. Dragging paints or clears; it does not store the pattern, that
+is the job of link::Classes/CaosTrack::.
 
 On percussion tracks, code::shift:: + click or right-click toggles a small flam
 dot without changing the step gate. The flam amount and repeat count used by the
@@ -17,36 +17,144 @@ On any track, code::ctrl:: + click toggles a repeater. Its icon is three dots of
 because a step cannot have both. The defaults used by the view are
 code::repeaterRepetitions:: and code::repeaterMetric::.
 
+State getters include code::view::, code::track::, code::gui::, code::playhead::,
+code::flamAmount::, code::flamRepeats::, code::repeaterRepetitions:: and
+code::repeaterMetric::.
+
 classmethods::
 
-subsection:: Geometry
+subsection:: Defaults and geometry
+
+method:: defaultCells
+Default number of cells, 32.
+
+method:: defaultGroupSize
+Default number of cells per visual group, 4.
+
+method:: defaultGap
+Gap in pixels between cells, 3.
+
+method:: defaultGroupExtra
+Extra gap in pixels between groups, 6.
+
+method:: defaultMargin
+Horizontal margin in pixels, 2.
+
+method:: cellRadius
+Corner radius of a cell, 3.
+
+method:: groupCount
+Returns the number of visual groups for a cell count.
+argument:: cells
+Number of cells.
 
 method:: cellWidth
-method:: cellRect
-method:: indexAt
-Pure class methods, testable without Qt.
+Returns the width in pixels of one cell.
+argument:: width
+Total view width.
+argument:: cells
+Number of cells. Defaults to 32.
 
-subsection:: View
+method:: cellLeft
+Returns the left coordinate in pixels of a cell.
+code::
+CaosStepGrid.cellLeft(4, 900);
+::
+argument:: index
+Cell index.
+argument:: width
+Total view width.
+argument:: cells
+Number of cells. Defaults to 32.
+
+method:: cellRect
+Returns the link::Classes/Rect:: of a cell.
+argument:: index
+Cell index.
+argument:: width
+Total view width.
+argument:: height
+View height.
+argument:: cells
+Number of cells. Defaults to 32.
+
+method:: indexAt
+Returns the cell index under an x coordinate, or nil.
+argument:: x
+Horizontal coordinate.
+argument:: width
+Total view width.
+argument:: cells
+Number of cells. Defaults to 32.
+
+subsection:: View construction
 
 method:: new
+Creates a step grid for a track and registers it with the GUI.
 code::
 grid = CaosStepGrid.new(parentView, Rect(0, 0, 900, 27), CaosBox.tracks[\bass]);
 ::
+argument:: parent
+Parent view.
+argument:: bounds
+View bounds.
+argument:: track
+Link::Classes/CaosTrack:: shown by the grid.
+argument:: gui
+Optional link::Classes/CaosBoxGUI:: registry. Defaults to code::CaosBox.gui::.
 
 instancemethods::
 
+method:: cells
+Returns the number of steps in the track, or the default count when there is no
+track.
+
 method:: flamAmount
+Getter/setter for the flam amount used by pointer gestures. Defaults to 0.5.
+
 method:: flamRepeats
-Defaults used when shift-clicking or right-clicking a percussion cell.
+Getter/setter for the flam repeat count used by pointer gestures. Defaults to 1.
 
 method:: repeaterRepetitions
+Getter/setter for the repeater hit count used by ctrl-click. Defaults to 4.
+
 method:: repeaterMetric
-Defaults used when ctrl-clicking a cell. The repeater is stored in the track and
-is independent of the view; marking it does not change the step gate.
+Getter/setter for the repeater fraction used by ctrl-click. Defaults to 0.5.
 
 method:: refresh
+Redraws the view.
+code::
+grid.refresh;
+::
+
 method:: playhead
+Getter/setter for the last playhead index. Assigning an index redraws the view.
+code::
+grid.playhead = 8;
+::
+argument:: index
+Step index.
+
 method:: draw
+Draws all cells, flam dots, repeater dots and the playhead. Called by the view.
+
 method:: mouseDown
+Handles pointer presses, painting, flam toggling and repeater toggling.
+argument:: x
+Horizontal coordinate.
+argument:: y
+Vertical coordinate.
+argument:: mods
+Modifier keys.
+argument:: button
+Mouse button.
+
 method:: mouseMove
+Continues drag painting.
+argument:: x
+Horizontal coordinate.
+argument:: y
+Vertical coordinate.
+
 method:: mouseUp
+Ends drag painting.

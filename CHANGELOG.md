@@ -4,11 +4,27 @@
 ---
 ### TODOs:
 - Teclado polifónico, MIDI thru y percusión por notas
-- Mapeo configurable + learn + persistencia + filtros.
-- Pitch bend/aftertouch, program change.
+- MIDI: Mapeo configurable + learn + persistencia + filtros.
+- MIDI: Pitch bend/aftertouch, program change.
 ---
 
 # Changelog 
+
+- ### v2.10.0
+    - Update/create documantation: HelpSource
+        - CaosBox
+        - CaosGear
+        - CaosInstrument
+        - CaosTrack
+        - CaosSequencer
+        - CaosEngine
+        - CaosBoxGUI
+        - CaosStepGrid
+        - CaosMIDIOut
+    - Add guide
+        - CaosBox-Overview.schelp
+    - Update CaosInstrument code example to be playable
+    - 
 
 - ### v2.9.3
     - Bugfix: Startup shows an error

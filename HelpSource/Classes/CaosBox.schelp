@@ -1,104 +1,237 @@
 title:: CaosBox
-summary:: High-level CaosBox facade: startup, transport, routing and palette.
+summary:: High-level CaosBox facade: startup, transport, routing, patterns and palette.
 categories:: CaosBox
 related:: Classes/CaosGear, Classes/CaosSequencer, Classes/CaosEngine, Classes/CaosBoxGUI
 
 description::
-CaosBox is the application facade. It creates the link::Classes/CaosEngine::, loads
-the startup files and exposes transport, BPM, step duration, per-track routing and
-the analyzers.
+CaosBox is the application facade. It creates the link::Classes/CaosEngine::,
+loads the startup files and exposes transport, BPM, step duration, per-track
+routing, pattern tools and the analyzers. The API is called through class
+methods; an instance is not normally needed.
 
-The public API is preserved from previous versions: code::CaosBox.play::,
-code::CaosBox.stop::, code::CaosBox.bpm(140)::, and so on can still be used.
+Call code::CaosBox.environment:: once before using the rest of the API. The
+optional LCNE dependency is detected before the instrument globals are loaded;
+MIDI is inactive until code::CaosMIDI.start:: is called. After startup, the
+installed CaosBox directory is available in code::~cbox_url::.
 
 classmethods::
+
+subsection:: Runtime and constants
+
+method:: version
+Current CaosBox version as a string.
+
+method:: server
+The link::Classes/Server:: used by the engine.
+
+method:: engine
+The link::Classes/CaosEngine:: created at startup.
 
 subsection:: Startup
 
 method:: environment
-Starts the engine and loads the SynthDefs, instruments and GUI.
+Starts the server and loads SynthDefs, instruments, automation, GUI, sequencer
+and MIDI mapping. If CaosBox is already running it returns a message instead of
+reloading.
 code::
-CaosBox.environment;        // with GUI
-CaosBox.environment(false); // without opening the window
+CaosBox.environment;
+CaosBox.environment(false);
 ::
+argument:: gui
+Open the GUI window when true. Defaults to true.
 
 method:: close
-Stops the sequencer, frees the engine and disconnects the MIDI mapping.
+Stops the sequencer, frees MIDI taps, clears the environment and frees the
+engine. It leaves other projects on the server alive.
+
+method:: openDefaults
+Opens code::CB/CaosBox-defaults.scd:: in the operating system's default editor.
+
+method:: guiAlpha
+Sets the opacity of the main GUI window.
+code::
+CaosBox.guiAlpha(0.5);
+::
+argument:: alpha
+Window opacity from 0 to 1. Defaults to 1.
+
+method:: guiState
+Opens the GUI window if it is not visible. The GUI cannot be closed again
+without losing the current session; code::guiState(false):: only reports the
+state.
+code::
+CaosBox.guiState(true);
+CaosBox.guiState(false);
+::
+argument:: open
+True to open the window, false to query it. Defaults to true.
+
+method:: soundcheck
+Plays a short filtered-noise test tone on the master output for checking the
+signal path.
+code::
+CaosBox.soundcheck('pink');
+::
+argument:: noiseType
+code::\white::, code::\pink:: or code::\brown::. Defaults to code::\white::.
 
 subsection:: Transport
 
 method:: play
+Starts or resumes the sequencer from the current step and sends Start or
+Continue to attached master clocks.
+code::
+CaosBox.play;
+::
+
 method:: pause
+Pauses the sequencer while keeping the current step and sends Stop to attached
+master clocks.
+code::
+CaosBox.pause;
+::
+
 method:: stop
-code::play:: starts or resumes from the current step; code::pause:: keeps the step;
-code::stop:: returns to step 0 for the next play. They also send MIDI transport
-to the clocks attached with code::CaosMIDI.attachMasterSync::: Start, Continue
-when resuming from a pause, and Stop.
+Stops the sequencer and returns to step 0 for the next start. It also sends Stop
+to attached master clocks.
+code::
+CaosBox.stop;
+::
 
 method:: bpm
+Sets the sequencer tempo.
 code::
 CaosBox.bpm(126);
 ::
+argument:: val
+Tempo in beats per minute.
 
 method:: stepDur
-Duration of one step in beats. code::0.25:: = Fourths, code::1/3:: = Thirds.
+Sets the duration of one step in beats.
 code::
+CaosBox.stepDur(0.25);
 CaosBox.stepDur(1/3);
 ::
+argument:: dur
+Step duration in beats. 0.25 is a fourth and 1/3 is a third.
 
 method:: randomTime
-Enables randomized timing per step.
+Enables or disables randomized timing per step. With code::editBPM: true:: it
+also replaces the list of BPM choices used by the random-time mode.
 code::
 CaosBox.randomTime(true);
-CaosBox.randomTime(false);
+CaosBox.randomTime(true, true, [60, 90, 120, 150]);
 ::
+argument:: random
+True to enable random timing, false to return to regular timing.
+argument:: editBPM
+When true, replace the BPM choices with code::bpmArray::. Defaults to false.
+argument:: bpmArray
+Array of BPM choices for random time. Defaults to code::#[47, 62, 94, 141, 188]::.
+
+method:: toggleMetric
+Switches the step duration between fourths (0.25) and thirds (1/3). It updates
+the metric button when the GUI is open.
+code::
+CaosBox.toggleMetric;
+::
+
+method:: record
+Starts recording through the GUI record button, using the configured recording
+path and file naming.
+
+method:: stopRecording
+Stops recording through the GUI record button.
+
+subsection:: Model access
+
+method:: tracks
+Returns the code::~cbox_tracks:: dictionary of link::Classes/CaosTrack:: objects.
+
+method:: voices
+Returns the code::~cbox_instruments:: dictionary of link::Classes/CaosInstrument::
+objects.
+
+method:: resolveOut
+Resolves a bus name, bus index or link::Classes/Bus:: through the engine. When
+no engine is running it returns the argument unchanged.
+code::
+CaosBox.resolveOut(\reverb);
+::
+argument:: out
+Bus name, index or Bus.
 
 subsection:: File names
 
+method:: fileToken
+Returns the random token used by code::fileName::. The token has 2 to 8
+characters, always contains at least one letter and one number, and may repeat
+a character. It is generated on every call.
+
+method:: setNamePrefix
+Adds an optional prefix between code::caosbox_:: and the random token.
+code::
+CaosBox.setNamePrefix("demo");
+::
+argument:: value
+Prefix string, or nil to remove it.
+
+method:: setNameSuffix
+Adds an optional suffix after the random token.
+code::
+CaosBox.setNameSuffix("glitch");
+::
+argument:: value
+Suffix string, or nil to remove it.
+
 method:: fileName
-Builds a recording or history file name from the current date and time:
-
-```text
-loop-caosbox_f42z-126_bpm-261113-140511.aiff
-loop-caosbox_yy215-126_bpm-261113-140511.aiff
-history-caosbox_a7b2-126_bpm-261113-140511.scd
-```
-
-Arguments: prefix (code::"loop":: or code::"history"::), BPM, extension and an
-optional folder. If the folder is supplied and the file already exists, a
-counter is added before the extension.
+Builds a recording or history file name from the configured prefix and suffix,
+the current BPM, a random token and the current date and time. When a folder is
+supplied and the file already exists, a numeric counter is added before the
+extension.
 code::
 CaosBox.fileName("loop", 126);
 CaosBox.fileName("history", 126, "scd");
 CaosBox.fileName("loop", 126, "aiff", ~cbox_url +/+ "Recorded");
 ::
+argument:: prefix
+File kind prefix such as code::"loop":: or code::"history"::. Defaults to code::"loop"::.
+argument:: bpm
+BPM used in the name. When omitted, the current sequencer BPM is used.
+argument:: extension
+File extension without or with a leading dot. Defaults to code::"aiff"::.
+argument:: folder
+Optional folder used to check for collisions.
 
-method:: fileToken
-Returns the token used by code::fileName::. Its length varies between 2 and 8
-characters. The base always has one letter and one number; extra characters are
-chosen with weight and the token can repeat characters like a small glitch.
+subsection:: History
 
-method:: setNamePrefix
-method:: setNameSuffix
-Add an optional thematic word around the random token:
+method:: history
+Controls the SuperCollider history story used for recording and loading
+sessions.
 code::
-CaosBox.setNamePrefix("demo");
-CaosBox.setNameSuffix("glitch");
-CaosBox.fileName("loop", 126);
-// loop-caosbox_demo_37xf_glitch-126_bpm-261113-140511.aiff
+CaosBox.history(\start);
+CaosBox.history(\stop);
+CaosBox.history(\load, "hist-caosbox_5i1eg6261025.scd");
 ::
-Pass nil to remove the prefix or suffix.
+argument:: state
+code::\start::, code::\stop:: or code::\load::.
+argument:: name
+History file name for code::\load::.
 
 subsection:: Routing
 
 method:: route
-Routes a melodic track to an engine bus. Accepts a name, an index or a
-link::Classes/Bus::. Without an argument it returns the current route.
+Routes a track to an engine bus. Accepts a bus name, index or Bus. Without a
+destination it returns the current route.
 code::
 CaosBox.route(\bass, \reverb);
 CaosBox.route(\bass, 52);
 CaosBox.route(\bass);
 ::
+argument:: track
+Track symbol or track name.
+argument:: bus
+Optional destination bus. Omit it to query the current route.
 
 method:: fxRoute
 Routes one FX to another FX or to code::\master::. Without a destination it
@@ -108,16 +241,16 @@ code::
 CaosBox.fxRoute(\pitch, \delay);
 CaosBox.fxRoute(\delay, \reverb);
 CaosBox.fxRoute(\reverb, \grains);
-CaosBox.fxRoute(\pitch);          // -> \delay
-CaosBox.fxRoute(\pitch, \master); // back to master
+CaosBox.fxRoute(\pitch);
+CaosBox.fxRoute(\pitch, \master);
 ::
-After a valid route the FX synths are reordered in the code::\fx:: group
-following the route graph, so code::In.ar:: always reads a bus written earlier in
-the same block. The change does not add latency. The GUI selectors are updated
-through code::fxRouteChanged::.
+argument:: fx
+Source FX symbol.
+argument:: destination
+Optional destination FX or code::\master::. Omit it to query the current route.
 
 method:: fxRoutes
-Dictionary with the explicit routes. An FX without an entry goes to
+Dictionary with the explicit FX routes. An FX without an entry goes to
 code::\master::.
 
 method:: fxNames
@@ -125,57 +258,146 @@ The routable FX names: code::\reverb::, code::\delay::, code::\pitch::,
 code::\lpf::, code::\hpf::, code::\bpf:: and code::\grains::.
 
 method:: fxDestinations
-The destinations available for a selector: code::\master:: plus code::fxNames::.
-A source FX should not offer itself; code::fxRoute:: already rejects it.
+The destinations available for a selector: code::\master:: plus
+code::fxNames::.
+
+After a valid route the FX synths are reordered in the code::\fx:: group
+following the route graph, so code::In.ar:: always reads a bus written earlier.
+The change does not add latency. The GUI selectors are updated through
+code::fxRouteChanged::.
+
+subsection:: Step editing
+
+method:: stepsArray
+Returns a 32-element array. The positions listed in code::steps:: are set to
+code::in::; every other position is set to code::default::.
+code::
+CaosBox.stepsArray(50, 52, [0, 16]);
+::
+argument:: default
+Value for unselected steps. Defaults to 50.
+argument:: in
+Value for selected steps. Defaults to 52.
+argument:: steps
+Step indices to fill with code::in::. Defaults to code::#[0, 16]::.
+
+method:: randStream
+Returns the next value from a temporary random stream. code::\rand1:: uses
+code::Prand:: and code::\rand2:: uses code::Pshuf::. A new stream is created on
+every call.
+code::
+CaosBox.randStream(\rand1, [48, 50, 55, 60]);
+CaosBox.randStream(\rand2, [48, 50, 55, 60]);
+::
+argument:: seq
+code::\rand1:: or code::\rand2::.
+argument:: array
+Values used to build the stream.
+
+method:: setSteps
+Replaces or adds step gates on a track. When code::steps:: is nil, every step of
+the track is selected. Returns a status message.
+code::
+CaosBox.setSteps(\kick, [0, 4, 8, 12]);
+CaosBox.setSteps(\kick, [2, 6], true);
+::
+argument:: track
+Track symbol.
+argument:: steps
+Array of step indices, or nil to select all steps.
+argument:: overrideSteps
+When true, clear the track before adding the new steps. Defaults to false.
+
+method:: setStep
+Sets one step on or off.
+code::
+CaosBox.setStep(\kick, 4, true);
+CaosBox.setStep(\kick, 4, false);
+::
+argument:: track
+Track symbol.
+argument:: index
+Step index, 0 to size-1.
+argument:: on
+True to enable the step, false to disable it. Defaults to true.
+
+method:: clearSteps
+Clears the selected steps on a track. Returns a status message.
+code::
+CaosBox.clearSteps(\kick, [0, 4]);
+::
+argument:: track
+Track symbol.
+argument:: steps
+Array of step indices.
+
+method:: randSteps
+Adds a number of random step gates to a track by picking unique random indices.
+Returns a status message.
+code::
+CaosBox.randSteps(\kick, 4);
+::
+argument:: track
+Track symbol.
+argument:: steps_num
+Number of random steps to add. Defaults to 1.
 
 subsection:: Pattern generation
 
 method:: randPattern
-Replaces the gates of one track with a new random pattern. code::density:: is the
-probability (0..1) that each step is on. Without code::every:: it is a one-shot
-change; with code::every: n:: it is applied again every code::n:: full loops of
-the link::Classes/CaosSequencer:: (code::size:: steps). The first pattern is
-applied immediately.
+Replaces the gates of one track with a new random pattern. code::density:: is
+the probability (0..1) that each step is on. Without code::every:: it is a
+one-shot change; with code::every: n:: it is applied again every code::n:: full
+loops of the link::Classes/CaosSequencer::. The first pattern is applied
+immediately.
 code::
 CaosBox.randPattern(\kick, density: 0.5);
 CaosBox.randPattern(\kick, density: 0.25, every: 4);
 ::
+argument:: track
+Track symbol.
+argument:: density
+Probability 0..1 that each step is active. Defaults to 0.5.
+argument:: every
+Optional positive integer for periodic regeneration, or nil for a one-shot
+change.
+
 Only the gates change: on melodic tracks the notes, chords and voice sequences
 are untouched. On percussion tracks the whole pattern is replaced, so its flams
-are cleared too. Before changing the track, the current gates and flams are saved
-as a one-level history for code::restorePattern::. Periodic regenerations do not
-overwrite that saved pattern. A one-shot call does not cancel an evolution
-already running; use code::stopRandPattern:: for that. A manual random pattern
-also cancels an active code::fill::, using the fill base as its history. Returns
-the link::Classes/CaosTrack::. The old code::randSteps:: remains available for an
-exact number of steps. The per-track code::R:: button calls this method with the
-default density.
+are cleared. The current gates and flams are saved as a one-level history for
+code::restorePattern::. Periodic regenerations do not overwrite that saved
+pattern. A manual random pattern also cancels an active code::fill::, using the
+fill base as its history. Returns the link::Classes/CaosTrack::. The old
+code::randSteps:: remains available for an exact number of steps.
 
 method:: stopRandPattern
-Stops the periodic regeneration of a track. The current pattern stays as it is.
+Stops periodic regeneration for a track. The current pattern stays as it is.
 code::
 CaosBox.stopRandPattern(\kick);
 ::
+argument:: track
+Track symbol.
 
 method:: restorePattern
 Restores the gates and flams that were on the track immediately before the last
-code::randPattern:: call. It is a one-level undo: the history is consumed and the
-periodic evolution, if any, is stopped so the next loop cannot overwrite the
-restored pattern. It also cancels an active code::fill::. Returns the
-link::Classes/CaosTrack::.
+code::randPattern:: call. This is a one-level undo: the history is consumed, the
+periodic evolution, if any, is stopped, and an active code::fill:: is cancelled.
+Returns the link::Classes/CaosTrack::.
 code::
 CaosBox.randPattern(\kick, density: 0.25);
 CaosBox.restorePattern(\kick);
 ::
-The per-track code::R:: button toggles this method: off calls code::randPattern::
-and on calls code::restorePattern::.
+argument:: track
+Track symbol.
 
 method:: hasPatternHistory
 Returns true while code::restorePattern:: has a saved pattern to restore. The
-code::R:: button uses it to show its on/off state.
+per-track code::R:: button uses it to show its state.
 code::
 CaosBox.hasPatternHistory(\kick);
 ::
+argument:: track
+Track symbol.
 
 method:: fill
 Applies a temporary random pattern and restores the gates and flams that were
@@ -186,30 +408,36 @@ code::
 CaosBox.fill(\kick, density: 0.75);
 CaosBox.fill(\kick, density: 0.75, loops: 2);
 ::
+argument:: track
+Track symbol.
+argument:: density
+Probability 0..1 for the temporary pattern. Defaults to 0.5.
+argument:: loops
+Number of complete loops before restoring. Defaults to 1.
+
 code::fill:: applies the random pattern immediately. It stops a periodic
-code::randPattern:: so the evolution cannot overwrite the fill, and only one fill
-can be active per track. code::restorePattern:: ends it early; otherwise the
-base pattern returns automatically. Returns the link::Classes/CaosTrack::. If
-the sequencer is not running, the fill stays until it starts looping or until
-code::restorePattern:: is called.
+code::randPattern:: so the evolution cannot overwrite the fill, and only one
+fill can be active per track. code::restorePattern:: ends it early; otherwise the
+base pattern returns automatically. Returns the link::Classes/CaosTrack::.
 
 subsection:: Playback probability
 
 method:: trackProbability
 Gets or sets the playback chance of a track. Without a value it returns the
-current chance; with a value (0..1) it sets it and returns the new one.
+current chance; with a value in 0..1 it sets it and returns the new one.
 code::
-CaosBox.trackProbability(\kick);        // current chance
-CaosBox.trackProbability(\kick, 0.75);  // 75 percent
-CaosBox.trackProbability(\kick, 0.25);  // 25 percent
+CaosBox.trackProbability(\kick);
+CaosBox.trackProbability(\kick, 0.75);
 ::
+argument:: track
+Track symbol.
+argument:: value
+Optional playback chance from 0 to 1.
+
 This does not edit the pattern: active steps keep their gates and flams. On each
 pass, an active step has that chance to trigger. On melodic tracks the line keeps
 advancing when the note is skipped; on percussion the play and its flam are
-skipped. Mute and solo still take precedence. The default is code::1.0::
-(100 percent). This is independent of the generation density used by
-code::randPattern:: and code::fill::, and code::restorePattern:: does not change
-it.
+skipped. Mute and solo still take precedence. The default is 1.0.
 
 subsection:: Repeater
 
@@ -220,26 +448,41 @@ code::
 CaosBox.repeater(\kick, [0, 4], repetitions: 4, metric: 1);
 CaosBox.repeater(\bass, [8], repetitions: 2, metric: 1/2);
 ::
-code::repetitions:: are extra hits (the original hit is not counted). The allowed
-range is code::0..16::; code::0:: removes the mark. code::metric:: is the fraction
-of the current step used by the repeater and must be one of code::1::,
-code::1/2::, code::1/3::, code::1/4:: or code::1/8::. The extra hits are evenly
-spaced and the last one lands at the end of that window.
-On melodic tracks the note and current SynthDef are repeated without advancing
-the note or the chord sequence. A step can have either a flam or a repeater, not
-both. Returns the link::Classes/CaosTrack::.
+argument:: track
+Track symbol.
+argument:: steps
+Step index or array of indices.
+argument:: repetitions
+Number of extra hits; does not count the original hit. Range 0..16; 0 removes
+the mark. Defaults to 1.
+argument:: metric
+Fraction of the step window used by the repeater: 1, 1/2, 1/3, 1/4 or 1/8.
+Defaults to 1.
+
+The extra hits are evenly spaced and the last one lands at the end of that
+window. On melodic tracks the note and current SynthDef are repeated without
+advancing the note or chord sequence. A step can have either a flam or a
+repeater, not both. Returns the link::Classes/CaosTrack::.
 
 method:: removeRepeater
 Removes the repeater from one or more steps.
 code::
 CaosBox.removeRepeater(\kick, [0, 4]);
 ::
+argument:: track
+Track symbol.
+argument:: steps
+Step index or array of indices.
 
 method:: repeaterAt
-Returns the repeater event of a step, or code::nil::.
+Returns the repeater event of a step, or nil.
 code::
-CaosBox.repeaterAt(\kick, 0); // (repetitions: 4, metric: 1)
+CaosBox.repeaterAt(\kick, 0);
 ::
+argument:: track
+Track symbol.
+argument:: index
+Step index.
 
 subsection:: Mute and solo
 
@@ -253,6 +496,10 @@ code::
 CaosBox.mute(\kick, true);
 CaosBox.mute(\kick, false);
 ::
+argument:: track
+Track symbol.
+argument:: state
+True to mute, false to unmute. Defaults to true.
 
 method:: solo
 Makes one track the only audible one in CaosBox audio. Several tracks can be
@@ -261,9 +508,168 @@ As with mute, a note already sounding is not cut; solo acts on the next audio
 trigger. MIDI taps keep running regardless of the audio solo. Returns the new
 state.
 code::
-CaosBox.solo(\bass, true);   // only the soloed tracks are heard
-CaosBox.solo(\bass, false);  // back to the full mix
+CaosBox.solo(\bass, true);
+CaosBox.solo(\bass, false);
 ::
+argument:: track
+Track symbol.
+argument:: state
+True to solo, false to unsolo. Defaults to true.
+
+subsection:: Delay
+
+The delay can follow a tempo division or run in free time. The state helpers
+below are used by the GUI, MIDI mapping, sequencer and automation.
+
+method:: delayIsFree
+Returns true when the delay is in free-time mode.
+
+method:: delayLabel
+Returns the current division label, or code::"Free":: in free-time mode.
+
+method:: delaySeconds
+Returns the current delay time in seconds for a tempo.
+code::
+CaosBox.delaySeconds(2.0);
+::
+argument:: tempo
+Tempo in beats per second. Defaults to code::TempoClock.default.tempo::.
+
+method:: delayClampTime
+Clamps a delay time to the supported range.
+code::
+CaosBox.delayClampTime(0.25);
+::
+argument:: seconds
+Time in seconds. Defaults to 0.
+
+method:: delayNearestDivision
+Returns the index of the nearest tempo division for a delay time and tempo.
+code::
+CaosBox.delayNearestDivision(0.5, 2.0);
+::
+argument:: seconds
+Delay time in seconds. Defaults to 0.
+argument:: tempo
+Tempo in beats per second. Defaults to code::TempoClock.default.tempo::.
+
+method:: delaySetFreeTime
+Switches to free-time mode and sets the delay time in seconds.
+code::
+CaosBox.delaySetFreeTime(0.5);
+::
+argument:: seconds
+Delay time in seconds, clipped to code::delayTimeMax::.
+
+method:: delaySetDivision
+Selects a tempo division by index and applies it to the delay.
+code::
+CaosBox.delaySetDivision(2, 2.0);
+::
+argument:: index
+Division index, 0 to code::delayDivisionLabels.size - 1::.
+argument:: tempo
+Tempo in beats per second. Defaults to the current TempoClock tempo.
+
+method:: delayQuantize
+Quantizes a delay time to the nearest tempo division and applies it.
+code::
+CaosBox.delayQuantize(0.5, 2.0);
+::
+argument:: seconds
+Delay time in seconds.
+argument:: tempo
+Tempo in beats per second. Defaults to the current TempoClock tempo.
+
+method:: delayApply
+Applies the current delay state to the delay synth. In free mode it switches to
+free time 0.
+code::
+CaosBox.delayApply(2.0);
+::
+argument:: tempo
+Tempo in beats per second. Defaults to the current TempoClock tempo.
+
+method:: delayUpdate
+Updates the delay time when the tempo changes, unless the delay is in free-time
+mode.
+code::
+CaosBox.delayUpdate(1.0);
+::
+argument:: tempo
+Tempo in beats per second. Defaults to the current TempoClock tempo.
+
+method:: delayUpdateGui
+Synchronizes the delay controls in the GUI with the current delay state. It is
+normally called internally by the delay setters.
+
+method:: delayRefresh
+Schedules a deferred code::delayUpdateGui:: call. It is normally called
+internally by the delay setters.
+
+subsection:: FX and automation
+
+method:: autoFx
+Starts or stops periodic automation of an FX parameter set. When code::play:: is
+true, the argument arrays are stored in the automation globals, the automation
+script is reloaded and the corresponding Tdef starts. When false, the automation
+is stopped. Returns a status message.
+code::
+CaosBox.autoFx(\reverb, true, \fast, [0.1, 0.5, 1], [0.1, 0.9], [0.1, 0.8]);
+CaosBox.autoFx(\reverb, false);
+::
+argument:: fx
+code::\reverb::, code::\delay::, code::\pitch::, code::\grains::, code::\lpf::,
+code::\hpf:: or code::\bpf::. Defaults to code::\reverb::.
+argument:: play
+True to start, false to stop. Defaults to true.
+argument:: speed
+code::\normal::, code::\fast::, code::\slow:: or code::\slowest::. Defaults to code::\normal::.
+argument:: argArr1
+First automation value array. Reverb: mix; delay: time; pitch: rate; grains:
+trigger; lpf/hpf/bpf: cutoff frequency.
+argument:: argArr2
+Second automation value array. Reverb: room; delay: feedback; pitch: dispersion;
+grains: size; lpf/hpf/bpf: resonance.
+argument:: argArr3
+Third automation value array. Reverb: damp; pitch: time dispersion.
+
+For reverb the arguments map to code::\mix::, code::\room:: and code::\damp::.
+For delay they map to time and code::\delfeed::; for pitch to pitch rate,
+dispersion and time dispersion. The filter automations write code::\cutfreq:: and
+code::\rq::. The filter speeds also set code::~cbox_divlpf::,
+code::~cbox_divhpf:: and code::~cbox_divbpf::.
+
+method:: fx
+Sets FX parameters directly when the corresponding automation is not running.
+The accepted FX names and value ranges are:
+list::
+## code::\reverb:: — arg1 mix, arg2 room, arg3 damp, each 0..1.
+## code::\delay:: — arg1 time (0..code::delayTimeMax:: seconds), arg2 decay (0..code::delayDecayMax::).
+## code::\pitch:: — arg1 rate 0..6, arg2 pitch dispersion 0..1, arg3 time dispersion 0..1.
+## code::\grains:: — arg1 trigger 0..1, arg2 size 0..1.
+## code::\master:: — arg1 volume, arg2 compressor threshold, arg3 below, arg4 relax time, arg5 limiter, each 0..1.
+::
+code::
+CaosBox.fx(\reverb, 0.2, 0.8, 0.5);
+CaosBox.fx(\delay, 0.5, 1.0);
+CaosBox.fx(\master, 1, 0.9, 0.5, 0.8, 0.9);
+::
+argument:: fx
+FX name. Defaults to code::\reverb::.
+argument:: arg1
+First parameter. Defaults to 0.
+argument:: arg2
+Second parameter. Defaults to 0.
+argument:: arg3
+Third parameter. Defaults to 0.
+argument:: arg4
+Fourth parameter for code::\master::. Defaults to 0.
+argument:: arg5
+Fifth parameter for code::\master::. Defaults to 0.
+
+Invalid ranges return a message string. While an automation for the selected FX
+is running, the method refuses to change its parameters.
 
 subsection:: Analyzers and GUI
 
@@ -273,10 +679,34 @@ code::
 CaosBox.freqAnalyzer(true);
 CaosBox.freqAnalyzer(false);
 ::
+argument:: active
+True to open, false to close. Defaults to false.
 
 method:: gui
-Returns the link::Classes/CaosBoxGUI:: registry.
+Returns the link::Classes/CaosBoxGUI:: registry used by the API to reach the
+view.
 code::
 CaosBox.gui.color(\orange);
 CaosBox.gui.color([0.2, 0.6, 1.0]);
 ::
+
+subsection:: Delay state
+
+method:: delayTimeMin
+Minimum delay time in seconds.
+
+method:: delayTimeMax
+Maximum delay time in seconds.
+
+method:: delayDecayMax
+Maximum delay feedback/decay time in seconds.
+
+method:: delayDivisionLabels
+Array of delay division labels, from 1/1 to 1/32T plus code::"Free"::.
+
+method:: delayDivisionBeats
+Array of division lengths in beats; the Free entry is nil.
+
+method:: delayDivisionIndex
+Current division index. Assigning this value directly does not update the delay
+synth; use code::delaySetDivision:: or code::delaySetFreeTime:: instead.

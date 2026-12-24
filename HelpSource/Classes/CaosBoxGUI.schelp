@@ -5,45 +5,234 @@ related:: Classes/CaosStepGrid, Classes/CaosBox
 
 description::
 The registry the API uses to talk to the view. It is reached through
-code::CaosBox.gui::. It stores the global accent, the step grids, the route popups,
-the mute, solo, random and probability controls, the themed sliders and labels,
-and the analyzer window.
+code::CaosBox.gui::. It stores the global accent, the step grids, the route
+popups, the mute, solo, random and probability controls, the themed sliders
+and labels, and the analyzer window.
+
+The palette aliases are code::\green::, code::\red::, code::\blue::,
+code::\cyan::, code::\magenta::, code::\purple::, code::\yellow::,
+code::\orange::, code::\teal::, code::\lime::, code::\pink::, code::\white::,
+code::\grey:: and code::\gray::. Read-only state includes code::accent::,
+code::accentText::, code::background::, code::panel::, code::text::,
+code::muted::, code::cellOff::, code::border::, code::playheadColor::,
+code::stepGrids:: and code::colorListeners::.
+
+classmethods::
+
+subsection:: Palette helpers
+
+method:: new
+Creates a registry. In normal use the singleton is reached through
+code::CaosBox.gui::.
+
+method:: colorFor
+Converts a link::Classes/Color::, a palette symbol or an RGB/RGBA array to a
+new Color. Returns nil for an unsupported value.
+code::
+CaosBoxGUI.colorFor(\orange);
+CaosBoxGUI.colorFor([0.2, 0.6, 1.0]);
+::
+argument:: value
+Color, palette symbol or array of three or four numbers.
+
+method:: randomColorStep
+Returns the next random palette step as an event with the chosen color symbol
+and the wait time in beats.
+code::
+CaosBoxGUI.randomColorStep;
+::
 
 instancemethods::
 
+subsection:: Color
+
 method:: color
-Accepts a link::Classes/Color::, a symbol (code::\red::, code::\orange::, ...) or an
-RGB(A) array. Repaints grids, buttons, sliders, labels and popups.
+Getter/setter for the accent color. Assigning a link::Classes/Color::, a palette
+symbol or an RGB/RGBA array repaints grids, buttons, sliders, labels and popups.
 code::
-CaosBox.gui.color(\orange);
-CaosBox.gui.color(Color.blue);
+CaosBox.gui.color = \orange;
+CaosBox.gui.color = Color.blue;
 ::
+argument:: value
+Color, palette symbol or RGB(A) array. Without a value it returns the GUI object.
+
+method:: randomColor
+Starts or stops a task that changes the accent color at a tempo-relative
+interval.
+code::
+CaosBox.gui.randomColor(true);
+CaosBox.gui.randomColor(false);
+::
+argument:: active
+True to start, false to stop. Defaults to true.
+
+method:: random
+Alias for code::randomColor::.
+argument:: active
+True to start, false to stop. Defaults to true.
+
+subsection:: Analyzers
 
 method:: freqAnalyzer
+Opens or closes the floating FFT and oscilloscope window. With true it creates
+the window on first use and starts the scope.
+code::
+CaosBox.gui.freqAnalyzer(true);
+CaosBox.gui.freqAnalyzer(false);
+::
+argument:: on
+True to open, false to close. Defaults to true.
+
 method:: toggleFreqAnalyzer
-Opens or closes the floating FFT and oscilloscope window.
+Toggles the analyzer window.
+
+subsection:: Internal view registry
+
+These methods connect the API to view objects. They are normally called from
+the GUI code or from the CaosBox facade.
 
 method:: addStepGrid
+Registers a link::Classes/CaosStepGrid:: for redraws and playhead updates.
+argument:: grid
+Step grid instance.
+
+method:: removeStepGrid
+Removes a previously registered step grid.
+argument:: grid
+Step grid instance.
+
+method:: addColorListener
+Registers a function called after every palette change.
+argument:: func
+Function receiving the registry.
+
+method:: removeColorListener
+Removes a palette listener.
+argument:: func
+Function previously registered.
+
 method:: playhead
+Updates the playhead index on every registered step grid.
+code::
+CaosBox.gui.playhead(4);
+::
+argument:: index
+Step index.
+
 method:: addRoute
+Registers a track route popup and its bus name list.
+argument:: track
+Track symbol.
+argument:: popup
+Popup view.
+argument:: buses
+Array of bus names shown in the popup.
+
 method:: routeChanged
+Updates a track route popup from the model.
+argument:: track
+Track symbol.
+argument:: name
+Selected bus name.
+
+method:: addFxRoute
+Registers an FX route popup and its destination list.
+argument:: fx
+FX name.
+argument:: popup
+Popup view.
+argument:: buses
+Array of bus/destination names.
+
+method:: fxRouteChanged
+Updates an FX route popup from the model.
+argument:: fx
+FX name.
+argument:: name
+Selected destination name.
+
 method:: addMuteView
+Registers a mute button for a track.
+argument:: track
+Track symbol.
+argument:: button
+Button view.
+
 method:: addSoloView
-method:: trackStateChanged
+Registers a solo button for a track.
+argument:: track
+Track symbol.
+argument:: button
+Button view.
+
 method:: addRandomView
-method:: trackPatternChanged
+Registers the random-pattern button for a track.
+argument:: track
+Track symbol.
+argument:: button
+Button view.
+
 method:: addProbabilityView
+Registers the probability control for a track.
+argument:: track
+Track symbol.
+argument:: box
+Number box or control.
+
+method:: trackStateChanged
+Refreshes the mute and solo buttons of a track from the model.
+argument:: track
+Track symbol.
+
+method:: trackPatternChanged
+Refreshes the random button of a track from code::CaosBox.hasPatternHistory::.
+argument:: track
+Track symbol.
+
 method:: trackProbabilityChanged
-Internal view registry; these are normally not called from live coding. The
-mute and solo buttons are refreshed from the model after code::CaosBox.mute:: and
-code::CaosBox.solo::. The random button follows
-code::CaosBox.hasPatternHistory:: so it also reacts when the API changes the
-pattern. The probability control follows code::CaosBox.trackProbability::.
+Refreshes the probability control of a track from
+code::CaosBox.trackProbability::.
+argument:: track
+Track symbol.
+
+subsection:: Layout and styling
 
 method:: scaleLowerSection
-Internal layout helper. Reparte el bloque inferior (master, efectos, filtros,
-granulador y transporte) en el ancho de 1180 conservando la proporción del diseño
-de 1120. Es idempotente.
+Internal layout helper. Scales the lower block (master, effects, filters,
+granulator and transport) from the original right edge to the new right edge
+while keeping the relative layout. It is idempotent.
+argument:: win
+Window to scale.
+argument:: top
+Top coordinate of the lower block. Defaults to 400.
+argument:: left
+Left coordinate. Defaults to 16.
+argument:: oldRight
+Right coordinate of the original design. Defaults to 1104.
+argument:: newRight
+Right coordinate of the new width. Defaults to 1164.
+
+method:: makeResizable
+Stores the design rectangles of the window children and installs the resize
+handler.
+code::
+CaosBox.gui.makeResizable(~cbox_w, 1180, 860);
+::
+argument:: win
+Window to make resizable.
+argument:: width
+Design width. Defaults to 1180.
+argument:: height
+Design height. Defaults to 860.
 
 method:: themeLegacy
-Walks the window once and applies the palette to the legacy widgets.
+Walks a view hierarchy once and registers legacy widgets for palette updates.
+argument:: parent
+Parent view.
+argument:: skip
+Optional array of views to skip.
+
+method:: isGreen
+Returns true when a color is detected as the legacy green used by old widgets.
+argument:: color
+A Color, or nil.
