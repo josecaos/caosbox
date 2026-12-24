@@ -10,6 +10,10 @@
 
 # Changelog 
 
+- ### v2.9.3
+    - Bugfix: Startup shows an error
+        - Degrees variable now loads befor optional dependencies
+
 - ### v2.9.2
     - Timbre calibration
         - Normalize CaosBox default levels to -3 dBFS peak

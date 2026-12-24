@@ -2,6 +2,7 @@
 // Dependencias opcionales antes de arrancar
 "// CaosBox environment ...".inform;
 "// Reading Optional Dependencies".inform;
+~cbox_degrees = Scale.minor.degrees;
 // soporte para lcne-lib
 ~cbox_lcne = \LCNE.asClass;
 switch(~cbox_lcne,
@@ -98,4 +99,3 @@ CaosBox.prClearRandPatterns;
 ~cbox_n=["1","2","3","4","5","6","7","8","9","0"];
 //mainmelody
 ~cbox_mainmelody = CaosGear.new;
-~cbox_degrees = Scale.minor.degrees;
